@@ -345,97 +345,99 @@ namespace HRIS_ePAccount.Controllers
                 return message;
             }
         }
-      
+
 
         public string ApproveAndInsertPayrollEmployeeTax(
-            string empl_id,
-            string effective_date,
-            string bir_class,
-            bool? with_sworn,
-            bool? fixed_rate,
-            decimal? total_gross_pay,
-            bool? dedct_status,
-            string rcrd_status,
-            string user_id,
-            decimal? w_tax_perc,
-            decimal? bus_tax_perc,
-            decimal? vat_perc,
-            decimal? exmpt_amt)
+        string empl_id,
+        string effective_date,
+        string bir_class,
+        bool? with_sworn,
+        bool? fixed_rate,
+        decimal? total_gross_pay,
+        bool? dedct_status,
+        string rcrd_status,
+        string user_id,
+        decimal? w_tax_perc,
+        decimal? bus_tax_perc,
+        decimal? vat_perc,
+        decimal? exmpt_amt)
         {
-            try
+            string updateQuery = @"
+        UPDATE HRIS_ACT.dbo.payrollemployee_tax_hdr_tbl 
+        SET rcrd_status = @p_rcrd_status,
+            updated_dttm = GETDATE(),
+            user_id_updated_by = @p_user_id_updated_by
+        WHERE empl_id = @p_empl_id 
+          AND effective_date = @p_effective_date";
+
+            string insertQuery = @"
+        INSERT INTO HRIS_PAY.dbo.payrollemployee_tax_tbl
+            (empl_id, effective_date, bir_class, with_sworn, fixed_rate,
+             total_gross_pay, dedct_status, rcrd_status,
+             user_id_created_by, created_dttm,
+             w_tax_perc, bus_tax_perc, vat_perc, exmpt_amt)
+        VALUES
+            (@p_empl_id, @p_effective_date, @p_bir_class, @p_with_sworn, @p_fixed_rate,
+             @p_total_gross_pay, @p_dedct_status, @p_rcrd_status,
+             @p_user_id, GETDATE(),
+             @p_w_tax_perc, @p_bus_tax_perc, @p_vat_perc, @p_exmpt_amt)";
+
+            using (SqlConnection conn = new SqlConnection(constring))
             {
-                var datenow = DateTime.Now;
-                using (var scope = new System.Transactions.TransactionScope())
+                conn.Open();
+                using (SqlTransaction tx = conn.BeginTransaction())
                 {
-                    // 1. UPDATE HRIS_ACT.dbo.payrollemployee_tax_hdr_tbl first
-                    string updateQuery = @"UPDATE payrollemployee_tax_hdr_tbl 
-                     SET rcrd_status = @p_rcrd_status 
-                        ,updated_dttm = GETDATE()
-                        ,user_id_updated_by = @p_user_id_updated_by
-                     WHERE empl_id = @p_empl_id 
-                     AND effective_date = @p_effective_date";
-
-                    using (SqlConnection connAct = new SqlConnection(constring))
-                    using (SqlCommand cmdUpdate = new SqlCommand(updateQuery, connAct))
+                    try
                     {
-                        cmdUpdate.Parameters.Add("@p_empl_id", SqlDbType.VarChar, 15).Value = empl_id;
-                        cmdUpdate.Parameters.Add("@p_effective_date", SqlDbType.DateTime).Value = effective_date;
-                        cmdUpdate.Parameters.Add("@p_user_id_updated_by", SqlDbType.VarChar,10).Value = user_id;
-                        cmdUpdate.Parameters.Add("@p_rcrd_status", SqlDbType.VarChar, 2).Value = rcrd_status;
+                        // 1. UPDATE HRIS_ACT
+                        using (SqlCommand cmdUpdate = new SqlCommand(updateQuery, conn, tx))
+                        {
+                            cmdUpdate.Parameters.Add("@p_empl_id", SqlDbType.VarChar, 15).Value = empl_id;
+                            cmdUpdate.Parameters.Add("@p_effective_date", SqlDbType.DateTime).Value = effective_date;
+                            cmdUpdate.Parameters.Add("@p_user_id_updated_by", SqlDbType.VarChar, 10).Value = user_id;
+                            cmdUpdate.Parameters.Add("@p_rcrd_status", SqlDbType.VarChar, 2).Value = rcrd_status;
 
-                        connAct.Open();
-                        int updateRows = cmdUpdate.ExecuteNonQuery();
+                            int updateRows = cmdUpdate.ExecuteNonQuery();
 
-                        if (updateRows == 0)
-                            return "Update failed: No matching record found.";
+                            if (updateRows == 0)
+                            {
+                                tx.Rollback();
+                                return "Update failed: No matching record found.";
+                            }
+                        }
+
+                        // 2. INSERT into HRIS_PAY
+                        using (SqlCommand cmdInsert = new SqlCommand(insertQuery, conn, tx))
+                        {
+                            cmdInsert.Parameters.Add("@p_empl_id", SqlDbType.VarChar, 8).Value = empl_id;
+                            cmdInsert.Parameters.Add("@p_effective_date", SqlDbType.DateTime).Value = effective_date;
+                            cmdInsert.Parameters.Add("@p_bir_class", SqlDbType.VarChar, 1).Value = (object)bir_class ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_with_sworn", SqlDbType.Bit).Value = (object)with_sworn ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_fixed_rate", SqlDbType.Bit).Value = (object)fixed_rate ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_total_gross_pay", SqlDbType.Money).Value = (object)total_gross_pay ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_dedct_status", SqlDbType.Bit).Value = (object)dedct_status ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_rcrd_status", SqlDbType.VarChar, 1).Value = (object)rcrd_status ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_user_id", SqlDbType.VarChar, 30).Value = (object)user_id ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_w_tax_perc", SqlDbType.Money).Value = (object)w_tax_perc ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_bus_tax_perc", SqlDbType.Money).Value = (object)bus_tax_perc ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_vat_perc", SqlDbType.Money).Value = (object)vat_perc ?? DBNull.Value;
+                            cmdInsert.Parameters.Add("@p_exmpt_amt", SqlDbType.Money).Value = (object)exmpt_amt ?? DBNull.Value;
+
+                            cmdInsert.ExecuteNonQuery();
+                        }
+
+                        tx.Commit();
+                        return "success";
                     }
-
-                    // 2. INSERT into HRIS_PAY.dbo.payrollemployee_tax_tbl
-                    string insertQuery = @"INSERT INTO payrollemployee_tax_tbl
-                    (empl_id, effective_date, bir_class, with_sworn, fixed_rate,
-                     total_gross_pay, dedct_status, rcrd_status,
-                     user_id_created_by, created_dttm,
-                     w_tax_perc, bus_tax_perc, vat_perc, exmpt_amt)
-                    VALUES
-                    (@p_empl_id, @p_effective_date, @p_bir_class, @p_with_sworn, @p_fixed_rate,
-                     @p_total_gross_pay, @p_dedct_status, @p_rcrd_status,
-                     @p_user_id, GETDATE(),
-                     @p_w_tax_perc, @p_bus_tax_perc, @p_vat_perc, @p_exmpt_amt)";
-
-                    using (SqlConnection connPay = new SqlConnection(constring_PAY))
-                    using (SqlCommand cmdInsert = new SqlCommand(insertQuery, connPay))
+                    catch (Exception ex)
                     {
-                        cmdInsert.Parameters.Add("@p_empl_id", SqlDbType.VarChar, 8).Value = empl_id;
-                        cmdInsert.Parameters.Add("@p_effective_date", SqlDbType.DateTime).Value = effective_date;
-                        cmdInsert.Parameters.Add("@p_bir_class", SqlDbType.VarChar, 1).Value = (object)bir_class ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_with_sworn", SqlDbType.Bit).Value = (object)with_sworn ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_fixed_rate", SqlDbType.Bit).Value = (object)fixed_rate ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_total_gross_pay", SqlDbType.Money).Value = (object)total_gross_pay ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_dedct_status", SqlDbType.Bit).Value = (object)dedct_status ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_rcrd_status", SqlDbType.VarChar, 1).Value = (object)rcrd_status ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_user_id", SqlDbType.VarChar, 30).Value = (object)user_id ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_w_tax_perc", SqlDbType.Money).Value = (object)w_tax_perc ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_bus_tax_perc", SqlDbType.Money).Value = (object)bus_tax_perc ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_vat_perc", SqlDbType.Money).Value = (object)vat_perc ?? DBNull.Value;
-                        cmdInsert.Parameters.Add("@p_exmpt_amt", SqlDbType.Money).Value = (object)exmpt_amt ?? DBNull.Value;
-
-                        connPay.Open();
-                        cmdInsert.ExecuteNonQuery();
+                        try { tx.Rollback(); } catch { /* ignored */ }
+                        return "Error: " + ex.Message;
                     }
-
-                    // Both succeeded — commit
-                    scope.Complete();
-
-                    return "success";
                 }
             }
-            catch (Exception ex)
-            {
-                // If insert fails, update is also rolled back
-                return "Error: " + ex.Message;
-            }
         }
-       
+
 
         public string UpdateJOTaxApprovalStatus(string empl_id, string effective_date, string rcrd_status)
         {

@@ -879,12 +879,13 @@
             else {
                 loan_name = ""
             }
-           
+            
             h.post("../Menu/GetToken").then(function (d) {
                 var token = { token: d.data.token }
                 h.post(excelExportServer +"/api/remittance/verify-token", token, { responseType: 'arraybuffer' }
 
                 ).then(function (response3) {
+                   
                     if (response3.data) {
                         h.post("../cRemitLedgerHDMF/ExctractToExcelLoansPhp", { rc: rc }).then(function (d) {
 

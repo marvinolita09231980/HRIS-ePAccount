@@ -121,5 +121,7 @@ namespace HRIS_ePAccount.Models
         public Nullable<decimal> laundry_pay { get; set; }
         public Nullable<decimal> wages_amt { get; set; }
         public string seq_no { get; set; }
+        public Nullable<decimal> gsel { get; set; }
+        public Nullable<decimal> lrp { get; set; }
     }
 }

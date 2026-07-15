@@ -1070,7 +1070,7 @@
                 swal(d.data.message, { icon: "error" });
             }
         })
-
+     
     }
 
     //This function is called to extract GSIS remittance to excel format

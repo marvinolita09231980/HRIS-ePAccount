@@ -13,7 +13,7 @@
 
 
 
-ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $http, $filter) {
+ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $http, $filter, $interval) {
     var s = $scope
     var h = $http
     s.year = []
@@ -538,12 +538,24 @@ ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $ht
             set_pnia_count();
 
             $("#gearLoader").fadeOut(200);
+
+            if (typeof s._ensureRegistryRefreshed === "function") {
+                s._ensureRegistryRefreshed();
+            }
         })
     }
 
     init()
 
-
+    s.rctax_count = 0;
+    s.loadRCTaxCount = function () {
+        h.get("../Menu/GetTaxToUpdate").then(function (d) {
+            if (d.data.message === "Success") {
+                s.rctax_count = d.data.rctax || 0;
+            }
+        });
+    };
+    s.loadRCTaxCount();
 
     // Expose refresh function to scope for button click
     s.btn_refresh_generation_status = function () {
@@ -888,6 +900,13 @@ ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $ht
     };
 
     s.getWithErrorsEmplIdList = function () {
+        s._ensureRegistryRefreshed().then(function (gate) {
+            if (gate.blocked) return;
+            _getWithErrorsEmplIdList_run();
+        });
+    };
+
+    function _getWithErrorsEmplIdList_run() {
 
 
         var ddlyear = $("#ddl_year option:selected").val();
@@ -1027,6 +1046,13 @@ ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $ht
 
     // Regenerate tax for a specific employee from the Generation Status list
     s.btn_regenerate_from_status = function (empl_id, employee_name) {
+        s._ensureRegistryRefreshed().then(function (gate) {
+            if (gate.blocked) return;
+            _btn_regenerate_from_status_run(empl_id, employee_name);
+        });
+    };
+
+    function _btn_regenerate_from_status_run(empl_id, employee_name) {
         var ddlyear = $("#ddl_year option:selected").val();
         var ddlemploymenttype = $("#ddl_employment_type option:selected").val();
 
@@ -3527,6 +3553,146 @@ ng_HRD_App.controller("cBIRAnnualizedTax_ctrlr", function ($scope, $compile, $ht
         });
     }
     // *** End Add Employee Modal ***
+
+    // *** Payroll Registry Refresh ***
+
+    s.refreshRunning = false;
+    s.lastResult = null;
+    s.pollPromise = null;
+    s.unmatched_registry_count = 0;
+
+    s.loadUnmatchedRegistryCount = function () {
+        var yr = $("#ddl_year").val();
+        if (!yr || yr.indexOf("undefined") !== -1) {
+            yr = new Date().getFullYear().toString();
+        }
+
+        h.post("../cJOTaxRate/GetUnmatchedPayrollRegistryCount", {
+            par_payroll_year: yr
+        }).then(function (d) {
+            if (d.data.message === "success") {
+                s.unmatched_registry_count = d.data.unmatched_count || 0;
+            } else {
+                s.unmatched_registry_count = 0;
+            }
+        }, function () {
+            s.unmatched_registry_count = 0;
+        });
+    };
+
+    // Refresh the unmatched payroll registry count. If > 0, show a warning
+    // modal and resolve with { blocked: true } so the caller can abort.
+    s._ensureRegistryRefreshed = function () {
+        var yr = $("#ddl_year").val();
+        if (!yr || yr.indexOf("undefined") !== -1) {
+            yr = new Date().getFullYear().toString();
+        }
+
+        return h.post("../cJOTaxRate/GetUnmatchedPayrollRegistryCount", {
+            par_payroll_year: yr
+        }).then(function (d) {
+            var cnt = (d.data && d.data.message === "success")
+                ? (d.data.unmatched_count || 0)
+                : 0;
+            s.unmatched_registry_count = cnt;
+
+            if (cnt > 0) {
+                swal({
+                    title: "Refresh Registry Required",
+                    text: "You need to Refresh Registry. There are " + cnt +
+                          " unmatched payroll registry record(s) for year " + yr + ".",
+                    icon: "warning",
+                    buttons: { confirm: { text: "OK", className: "btn-warning" } }
+                });
+                return { blocked: true, count: cnt };
+            }
+            return { blocked: false, count: 0 };
+        }, function () {
+            return { blocked: false, count: 0 };
+        });
+    };
+
+    s.btn_payroll_registry_refresh = function () {
+        var param_year = $("#ddl_year").val()
+
+        $http.post('/cJOTaxRate/StartRefresh', {
+            payrollYear: param_year,
+            src: "taxrate"
+        }).then(function (resp) {
+            if (resp.data.success) {
+                s.refreshRunning = true;
+                startPolling(param_year);
+            } else if (resp.data.is_running) {
+                swal({
+                    title: 'Refresh Failed',
+                    text: resp.data.result_msg,
+                    type: 'error',
+                    confirmButtonColor: '#d9534f',
+                    confirmButtonText: 'OK'
+                });
+               
+            } else {
+                swal({
+                    title: 'Refresh Failed',
+                    text: resp.data.result_msg || 'An unexpected error occurred.',
+                    type: 'error',
+                    confirmButtonColor: '#d9534f',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+    };
+
+    function startPolling(year) {
+        s.pollPromise = $interval(function () {
+            $http.get('/cJOTaxRate/GetRefreshStatus?payrollYear=' + year)
+                .then(function (resp) {
+                    if (!resp.data.is_running) {
+                        $interval.cancel(s.pollPromise);
+                        s.refreshRunning = false;
+                        s.lastResult = resp.data.last_result;
+
+                        if (resp.data.last_result &&
+                            resp.data.last_result.outcome === 'SUCCESS') {
+                            toastr.success(resp.data.last_result.message);
+                        } else if (resp.data.last_result) {
+                            toastr.error(resp.data.last_result.message);
+                        }
+                        s.loadUnmatchedRegistryCount();
+                    }
+                });
+        }, 3000);
+    }
+
+    // *** End Payroll Registry Refresh ***
+
+    // *** Refresh Log Panel ***
+
+    s.showRefreshLog    = false;
+    s.refreshLogData    = [];
+    s.refreshLogLoading = false;
+
+    s.toggleRefreshLog = function () {
+        s.showRefreshLog = !s.showRefreshLog;
+        if (s.showRefreshLog) {
+            s.loadRefreshLog();
+        }
+    };
+
+    s.loadRefreshLog = function () {
+        s.refreshLogLoading = true;
+        $http.get('/cJOTaxRate/GetRefreshLog')
+            .then(function (resp) {
+                s.refreshLogData    = resp.data.success ? resp.data.data : [];
+                s.refreshLogLoading = false;
+            })
+            .catch(function () {
+                s.refreshLogData    = [];
+                s.refreshLogLoading = false;
+            });
+    };
+
+    // *** End Refresh Log Panel ***
 
     //***************************Functions end*********************************************************//
 

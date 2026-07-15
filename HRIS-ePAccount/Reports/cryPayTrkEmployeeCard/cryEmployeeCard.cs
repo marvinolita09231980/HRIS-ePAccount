@@ -266,7 +266,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection43 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection9 {
             get {
                 return this.ReportDefinition.Sections[27];
             }
@@ -274,7 +274,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection44 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection43 {
             get {
                 return this.ReportDefinition.Sections[28];
             }
@@ -282,7 +282,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection45 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection44 {
             get {
                 return this.ReportDefinition.Sections[29];
             }
@@ -290,7 +290,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection60 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection45 {
             get {
                 return this.ReportDefinition.Sections[30];
             }
@@ -298,7 +298,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection21 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection60 {
             get {
                 return this.ReportDefinition.Sections[31];
             }
@@ -306,7 +306,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection46 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection21 {
             get {
                 return this.ReportDefinition.Sections[32];
             }
@@ -314,7 +314,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection47 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection10 {
             get {
                 return this.ReportDefinition.Sections[33];
             }
@@ -322,7 +322,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection48 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection46 {
             get {
                 return this.ReportDefinition.Sections[34];
             }
@@ -330,7 +330,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection62 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection47 {
             get {
                 return this.ReportDefinition.Sections[35];
             }
@@ -338,7 +338,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection28 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection48 {
             get {
                 return this.ReportDefinition.Sections[36];
             }
@@ -346,7 +346,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection66 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection62 {
             get {
                 return this.ReportDefinition.Sections[37];
             }
@@ -354,7 +354,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection75 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection28 {
             get {
                 return this.ReportDefinition.Sections[38];
             }
@@ -362,7 +362,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection77 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection66 {
             get {
                 return this.ReportDefinition.Sections[39];
             }
@@ -370,7 +370,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection78 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection75 {
             get {
                 return this.ReportDefinition.Sections[40];
             }
@@ -378,7 +378,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection76 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection77 {
             get {
                 return this.ReportDefinition.Sections[41];
             }
@@ -386,7 +386,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection79 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection78 {
             get {
                 return this.ReportDefinition.Sections[42];
             }
@@ -394,7 +394,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection80 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection76 {
             get {
                 return this.ReportDefinition.Sections[43];
             }
@@ -402,7 +402,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection4 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection79 {
             get {
                 return this.ReportDefinition.Sections[44];
             }
@@ -410,7 +410,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection7 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection80 {
             get {
                 return this.ReportDefinition.Sections[45];
             }
@@ -418,7 +418,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section DetailSection8 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection4 {
             get {
                 return this.ReportDefinition.Sections[46];
             }
@@ -426,7 +426,7 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section Section4 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection7 {
             get {
                 return this.ReportDefinition.Sections[47];
             }
@@ -434,9 +434,25 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         
         [Browsable(false)]
         [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.CrystalReports.Engine.Section Section5 {
+        public CrystalDecisions.CrystalReports.Engine.Section DetailSection8 {
             get {
                 return this.ReportDefinition.Sections[48];
+            }
+        }
+        
+        [Browsable(false)]
+        [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public CrystalDecisions.CrystalReports.Engine.Section Section4 {
+            get {
+                return this.ReportDefinition.Sections[49];
+            }
+        }
+        
+        [Browsable(false)]
+        [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public CrystalDecisions.CrystalReports.Engine.Section Section5 {
+            get {
+                return this.ReportDefinition.Sections[50];
             }
         }
         
@@ -469,14 +485,6 @@ namespace HRIS_ePAccount.Reports.cryPayTrkEmployeeCard {
         public CrystalDecisions.Shared.IParameterField Parameter_par_period_to {
             get {
                 return this.DataDefinition.ParameterFields[3];
-            }
-        }
-        
-        [Browsable(false)]
-        [DesignerSerializationVisibilityAttribute(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
-        public CrystalDecisions.Shared.IParameterField Parameter_par_payroll_registry_nbr {
-            get {
-                return this.DataDefinition.ParameterFields[4];
             }
         }
     }

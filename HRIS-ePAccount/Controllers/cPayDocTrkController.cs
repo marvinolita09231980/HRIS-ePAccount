@@ -19,12 +19,14 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
 using System.Web.Script.Serialization;
 using System.Web.UI;
+using static System.Runtime.CompilerServices.RuntimeHelpers;
 using Excel = Microsoft.Office.Interop.Excel;
 
 namespace HRIS_ePAccount.Controllers
@@ -36,6 +38,7 @@ namespace HRIS_ePAccount.Controllers
         string role_id = "";
 
         string constring = System.Configuration.ConfigurationManager.AppSettings["connetionString_act"];
+        string constring_trk = System.Configuration.ConfigurationManager.AppSettings["connetionString_trk"];
 
         //*********************************************************************//
         // Created By : VJA - Created Date : 09/19/2019
@@ -382,24 +385,25 @@ namespace HRIS_ePAccount.Controllers
 
                     //doc_trk_act_tbl doc              = new doc_trk_act_tbl();
                     //Updated By: Joseph M. Tombo Jr. 03-17-2021 New Table
-                    idoc_trk_tbl doc                = new idoc_trk_tbl();
+                   idoc_trk_tbl doc                = new idoc_trk_tbl();
 
                    //doc.route_ctrl_nbr               = (int)det.route_ctrl_nbr;
-                   doc.rte_code                     = det.rte_code.ToString();
+                   doc.rte_code                    = det.rte_code.ToString();
 
-                   doc.route_seq                    = (int)det.route_seq;
-                   doc.doc_ctrl_nbr                 = det.doc_ctrl_nbr;
-                   doc.doc_dttm                     = Convert.ToDateTime(dtm);
-                   doc.doc_user_id                  = userid;
-                   doc.doc_remarks                  = remarks;
+                   doc.route_seq                   = (int)det.route_seq;
+                   doc.doc_ctrl_nbr                = det.doc_ctrl_nbr;
+                   doc.doc_dttm                    = Convert.ToDateTime(dtm);
+                   doc.doc_user_id                 = userid;
+                   doc.doc_remarks                 = remarks;
                    //doc.rlsd_retd_2_route_ctrl_nbr   = nextroute;
-                   doc.vlt_code                     = nextroute.ToString();
+                   doc.vlt_code                    = nextroute.ToString();
                    //doc.document_status              = doc_status;
-                   doc.doc_status                   = doc_status;
+                   doc.doc_status                  = doc_status;         
                    db_pacco.idoc_trk_tbl.Add(doc);
                    db_pacco.SaveChanges();
                    icon = "success";
-               }
+
+                }
 
                 //ToReceive = db_pacco.sp_doc_trk_act_tbl_2be_rcvd(role_id).ToList();
                 //ToRelease = db_pacco.sp_doc_trk_act_tbl_2be_rlsd(role_id).ToList();
@@ -444,7 +448,150 @@ namespace HRIS_ePAccount.Controllers
 
         }
 
-        
+        //private EdocumentTrackingInfo GetEdocumentTrackingInfo(string docCtrlNbr)
+        //{
+        //    EdocumentTrackingInfo info = null;
+
+        //    using (SqlConnection conn = new SqlConnection(constring_trk))
+        //    {
+        //        conn.Open();
+        //        using (SqlCommand cmd = new SqlCommand(
+        //            @"SELECT
+        //          ISNULL(B.docmnt_type, '')           AS docmnt_type
+        //         ,B.payroll_year
+        //         ,B.payroll_month
+        //         ,B.payroll_registry_descr
+        //         ,B.payroll_group_nbr
+        //         ,B.department_code
+        //         ,B.payrolltemplate_descr
+        //         ,ISNULL(C.doc_voucher_nbr, '')       AS doc_voucher_nbr
+        //         FROM HRIS_TRK.dbo.edocument_trk_payroll_tbl B
+        //         LEFT JOIN HRIS_TRK.dbo.edocument_trk_nbrs_tbl C
+        //             ON C.doc_ctrl_nbr = B.doc_ctrl_nbr
+        //         WHERE B.doc_ctrl_nbr = @doc_ctrl_nbr;", conn))
+        //        {
+        //            cmd.Parameters.AddWithValue("@doc_ctrl_nbr", docCtrlNbr ?? string.Empty);
+
+        //            using (SqlDataReader reader = cmd.ExecuteReader())
+        //            {
+        //                if (reader.Read())
+        //                {
+        //                    info = new EdocumentTrackingInfo
+        //                    {
+        //                        DocCtrlNbr = docCtrlNbr,
+        //                        DocmntType = reader["docmnt_type"].ToString(),
+        //                        PayrollYear = reader["payroll_year"]?.ToString() ?? string.Empty,
+        //                        PayrollMonth = reader["payroll_month"]?.ToString() ?? string.Empty,
+        //                        PayrollRegistryDescr = reader["payroll_registry_descr"]?.ToString() ?? string.Empty,
+        //                        PayrollGroupNbr = reader["payroll_group_nbr"]?.ToString() ?? string.Empty,
+        //                        DepartmentCode = reader["department_code"]?.ToString() ?? string.Empty,
+        //                        PayrolltemplateDescr = reader["payrolltemplate_descr"]?.ToString() ?? string.Empty,
+        //                        DocVoucherNbr = reader["doc_voucher_nbr"].ToString()
+        //                    };
+        //                }
+        //            }
+        //        }
+        //    }
+
+        //    return info;
+        //}
+
+        //public string ExecuteInsertGsisPostedStaging(
+        //string payrollRegistryNbr,
+        //string payrollYear,
+        //string dml)
+        //    {
+               
+
+        //        using (SqlConnection conn = new SqlConnection(constring))
+        //        {
+        //            conn.Open();
+        //            using (SqlCommand cmd = new SqlCommand("sp_insert_gsis_posted_staging_tbl", conn))
+        //            {
+        //                cmd.CommandType = CommandType.StoredProcedure;
+        //                cmd.CommandTimeout = 300; // 5 minutes — adjust based on data volume
+
+        //                cmd.Parameters.AddWithValue("@p_payroll_registry_nbr", payrollRegistryNbr ?? string.Empty);
+        //                cmd.Parameters.AddWithValue("@p_payroll_year", payrollYear ?? string.Empty);
+        //                cmd.Parameters.AddWithValue("@p_dml", dml ?? "I");
+
+        //                cmd.ExecuteNonQuery();
+        //            }
+        //        }
+
+        //        return "SUCCESS";
+        //    }
+
+
+        //public void Insert_Update_staging_tbl(string doc_ctrl_nbr, string rteCode, string docStatus, string remittance)
+        //{
+        //    var inf = GetEdocumentTrackingInfo(doc_ctrl_nbr);
+
+
+        //    if (rteCode == "04"
+        //                && !string.IsNullOrEmpty(inf.DocmntType)
+        //                && inf.DocmntType.StartsWith("01")
+        //                && docStatus == "V")
+        //            {
+
+        //                if (remittance == "GSIS")
+        //                {
+        //                    ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "D");
+        //                    if (inf.DocVoucherNbr != "")
+        //                    {
+        //                        // Block 1: DELETE then INSERT (insert only if docVoucherNbr <> '')
+        //                        ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "I");
+        //                    }
+
+        //                }
+        //            }
+        //            else if (rteCode == "04"
+        //                && !string.IsNullOrEmpty(inf.DocmntType)
+        //                && inf.DocmntType.StartsWith("01")
+        //                && docStatus == "L")
+        //            {
+        //                    // Block 4: UPDATE
+        //                    if (remittance == "GSIS")
+        //                    {
+        //                        ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "U");
+        //                    }
+
+        //            }
+        //            else if (rteCode == "04"
+        //                && !string.IsNullOrEmpty(inf.DocmntType)
+        //                && inf.DocmntType.StartsWith("01")
+        //                && docStatus == "T")
+        //            {
+        //                    // Block 4: DELETE
+        //                    if (remittance == "GSIS")
+        //                    {
+        //                        ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "D");
+        //                    }
+
+        //            }
+        //            else if (rteCode == "05" && docStatus == "L")
+        //            {
+
+        //                    if (remittance == "GSIS")
+        //                    {
+        //                        // Block 4: UPDATE
+        //                        ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "U");
+        //                    }
+
+        //            }
+        //            else if (rteCode == "05" && docStatus == "T")
+        //            {
+
+        //                    // Block 5: DELETE
+        //                    if (remittance == "GSIS")
+        //                    {
+        //                        ExecuteInsertGsisPostedStaging(doc_ctrl_nbr, inf.PayrollYear, "D");
+        //                    }
+
+        //            }
+        //}
+
+
 
         public String DbEntityValidationExceptionError(DbEntityValidationException e)
         {
@@ -1521,6 +1668,7 @@ namespace HRIS_ePAccount.Controllers
                     filePath = "/UploadedFile/" + filename;
 
                 }
+
                 return JSON(new { message = "success", filePath, Count = reg_rep.Count }, JsonRequestBehavior.AllowGet);
 
             }
@@ -1648,5 +1796,18 @@ namespace HRIS_ePAccount.Controllers
         //*********************************************************************//
         //                      E N D     O F     C O D E
         //*********************************************************************//
+    }
+    public class EdocumentTrackingInfo
+    {
+        public string DocCtrlNbr { get; set; }
+        public string DocmntType { get; set; }
+        public string PayrollYear { get; set; }
+        public string PayrollMonth { get; set; }
+        public string PayrollRegistryDescr { get; set; }
+        public string PayrollGroupNbr { get; set; }
+        public string DepartmentCode { get; set; }
+        public string PayrolltemplateDescr { get; set; }
+        public string PayrolltemplateType { get; set; }
+        public string DocVoucherNbr { get; set; }
     }
 }

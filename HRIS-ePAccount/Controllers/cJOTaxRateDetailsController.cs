@@ -145,7 +145,7 @@ namespace HRIS_ePAccount.Controllers
                 }
                 else if(tabindex =="2")
                 {
-                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list_rc_phic(year, department_code, history).Where(a => a.empl_id == empl_id && a.effective_date == effective_date).FirstOrDefault();
+                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list_rc_phic(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
 
                     if (sp_payrollemployee_tax_hdr_tbl_list == null)
                     {
@@ -159,7 +159,7 @@ namespace HRIS_ePAccount.Controllers
                 }
                 else
                 {
-                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list(year, department_code, history).Where(a => a.empl_id == empl_id && a.effective_date == effective_date).FirstOrDefault();
+                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
 
                     if (sp_payrollemployee_tax_hdr_tbl_list == null)
                     {

@@ -278,6 +278,18 @@
             <span ng-show="failed_gen_count > 0" ng-click="confirmRetryFailedGeneration()" class="badge badge-danger" style="background:#fdecea;color:#b02a37;padding:8px 12px;border-radius:999px;cursor:pointer;"> <i class="fa fa-exclamation-triangle"></i> <b>{{failed_gen_count}}</b> failed</span>
 
             <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-info"
+                        title="Refresh Payroll Registry"
+                        ng-click="btn_payroll_registry_refresh()"
+                        ng-disabled="refreshRunning">
+                    <i class="fa" ng-class="refreshRunning ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                    {{refreshRunning ? 'Refreshing...' : 'Refresh Registry'}}
+                    <span ng-show="unmatched_registry_count > 0"
+                          class="badge"
+                          style="background:#d9534f; color:#fff; font-weight:800; border-radius:999px; padding:2px 8px; margin-left:6px; font-size:12px;">
+                        {{unmatched_registry_count}}
+                    </span>
+                </button>
                 <button class="btn btn-warning" title="Show employees with 1.12 VAT" ng-click="btn_toggle_vat112()"><i class="fa fa-percent"></i> 1.12 VAT</button>
                 @if (Model.allow_edit == 1)
                 {
@@ -287,6 +299,83 @@
                 {
                     <button class="btn btn-success" ng-show="btnAddShow" ng-click="btn_add_action()"><i id="btn_add" class="fa fa-plus-circle" style="margin-right:8px;"></i> Add</button>
                 }
+
+                <!-- Refresh Log Panel -->
+                <div style="position:relative;">
+                    <button class="btn btn-default btn-sm"
+                            ng-click="toggleRefreshLog()"
+                            title="Payroll Registry Refresh Log"
+                            style="border-radius:4px; font-size:12px; position:relative; z-index:1001;">
+                        <i class="fa" ng-class="showRefreshLog ? 'fa-chevron-up' : 'fa-history'"></i>
+                        {{showRefreshLog ? 'Hide Log' : 'Refresh Log'}}
+                    </button>
+            <div ng-show="showRefreshLog"
+                 style="position:absolute; top:100%; right:0; margin-top:4px; width:960px; max-width:95vw;
+                        border:1px solid #ddd; border-radius:6px; overflow:hidden;
+                        box-shadow:0 8px 24px rgba(0,0,0,0.18); z-index:1000; background:#fff;">
+                <div style="background:linear-gradient(135deg,#2c3e50,#3498db); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+                    <span style="font-weight:600; font-size:13px; letter-spacing:.4px;">
+                        <i class="fa fa-history" style="margin-right:7px;"></i>Payroll Registry Refresh Log
+                    </span>
+                    <button class="btn btn-xs" ng-click="loadRefreshLog()"
+                            ng-disabled="refreshLogLoading"
+                            style="background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.3); border-radius:4px;">
+                        <i class="fa" ng-class="refreshLogLoading ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                    </button>
+                </div>
+                <div style="overflow-x:auto; max-height:320px; overflow-y:auto;">
+                    <table class="table table-bordered table-condensed" style="margin-bottom:0; font-size:12px; min-width:900px;">
+                        <thead>
+                            <tr style="background:#f0f4f8; color:#34495e; font-size:11px; text-transform:uppercase; letter-spacing:.5px;">
+                                <th style="width:80px; text-align:center;">Outcome</th>
+                                <th style="width:40px; text-align:center;">#</th>
+                                <th style="width:145px;">Batch ID</th>
+                                <th style="width:60px; text-align:center;">Year</th>
+                                <th style="width:90px;">Error Source</th>
+                                <th>Message</th>
+                                <th style="width:140px;">Started At</th>
+                                <th style="width:140px;">Finished At</th>
+                                <th style="width:70px; text-align:center;">Duration (s)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-if="refreshLogLoading">
+                                <td colspan="9" class="text-center" style="padding:20px; color:#888;">
+                                    <i class="fa fa-spinner fa-spin"></i> Loading...
+                                </td>
+                            </tr>
+                            <tr ng-if="!refreshLogLoading && refreshLogData.length === 0">
+                                <td colspan="9" class="text-center" style="padding:20px; color:#aaa;">
+                                    <i class="fa fa-inbox"></i> No log records found.
+                                </td>
+                            </tr>
+                            <tr ng-repeat="row in refreshLogData"
+                                ng-class="row.outcome === 'ERROR' ? 'danger' : ''">
+                                <td style="text-align:center; vertical-align:middle;">
+                                    <span ng-if="row.outcome === 'SUCCESS'"
+                                          style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#d4edda; color:#155724; letter-spacing:.3px;">
+                                        <i class="fa fa-check-circle"></i> SUCCESS
+                                    </span>
+                                    <span ng-if="row.outcome === 'ERROR'"
+                                          style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#f8d7da; color:#721c24; letter-spacing:.3px;">
+                                        <i class="fa fa-times-circle"></i> ERROR
+                                    </span>
+                                </td>
+                                <td style="text-align:center; vertical-align:middle; color:#888;">{{row.id}}</td>
+                                <td style="vertical-align:middle; font-family:monospace; font-size:11px;">{{row.batch_id}}</td>
+                                <td style="text-align:center; vertical-align:middle;">{{row.payroll_year}}</td>
+                                <td style="vertical-align:middle; color:#c0392b;">{{row.err_source || '—'}}</td>
+                                <td style="vertical-align:middle;">{{row.message}}</td>
+                                <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.started_at}}</td>
+                                <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.event_time}}</td>
+                                <td style="text-align:center; vertical-align:middle; font-weight:600;">{{row.duration_seconds}}s</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+                </div>
+                <!-- End Refresh Log Panel -->
             </div>
 
         </div>
@@ -329,6 +418,10 @@
                         W/out Sworn
                     </label>
                 </div>
+                <label ng-show="activeTab !== 'generation' && ddl_department && datalistgrid.length > 0" style="display:flex; align-items:center; gap:8px; margin:0; padding:4px 14px; font-weight:700; cursor:pointer; white-space:nowrap; color:#fff; background:#d35400; border-radius:999px; margin-right:8px; font-size:13px; opacity:0.82;">
+                    <input type="checkbox" id="chckbx_not_in_tax" ng-model="chckbx_not_in_tax" ng-change="chckbx_not_in_tax_Change(chckbx_not_in_tax)" style="cursor:pointer; width:15px; height:15px; accent-color:#fff;" />
+                    Not in tax
+                </label>
                 <span data-toggle="modal" data-target="#modal_jotax_notif" style="display:inline-flex; align-items:center; gap:6px; background:#f0ad4e; color:#fff; font-weight:700; font-size:12px; padding:4px 12px; border-radius:999px; white-space:nowrap; margin-right:8px; cursor:pointer;">
                     <i class="fa fa-exclamation-circle" style="color:#d9534f;"></i> JO Tax Rate needs action
                     <span style="background:#d9534f; color:#fff; font-weight:800; border-radius:999px; padding:1px 8px; font-size:12px;">{{jotax_count}}</span>
@@ -657,7 +750,7 @@
                         <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
                     </div>
                     <div class="modal-body">
-                        <div class="form-row">
+                        <div class="row">
                             <div class="form-group col-md-6">
                                 <label class="font-bold">Employee ID:</label>
                                 <input id="vat_empl_id" ng-model="vat_empl_id" ng-disabled="true" class="form-control text-center" disabled />
@@ -668,19 +761,12 @@
                                 <input id="vat_empl_name" ng-model="vat_empl_name" ng-disabled="true" class="form-control" disabled />
                             </div>
                         </div>
-                        <div class="form-row">
-                            <div class="form-group col-md-6">
-                                <label class="font-bold">Effective Date:</label>
-                                <input id="vat_effective_date" type="text" ng-model="vat_effective_date" class="form-control text-center" placeholder="YYYY-MM-DD" />
-                                <label id="lbl_vat_effective_date_req" class="lbl_required"></label>
-                            </div>
+                        <div class="row">
                             <div class="form-group col-md-6">
                                 <label class="font-bold">VAT Value:</label>
                                 <input id="vat_value" ng-model="vat_value" ng-keyup="vat_field_changed()" class="form-control text-right" type="number" step="0.01" min="0" />
                                 <label id="lbl_vat_value_req" class="lbl_required"></label>
                             </div>
-                        </div>
-                        <div class="form-row">
                             <div class="form-group col-md-6">
                                 <label class="font-bold">Status:</label>
                                 <select id="vat_status" ng-model="vat_status" ng-change="vat_field_changed()" class="form-control">
@@ -691,10 +777,69 @@
                                 <label id="lbl_vat_status_req" class="lbl_required"></label>
                             </div>
                         </div>
+                       
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
                         <button type="button" class="btn btn-success" ng-click="btn_save_vat()"><i class="fa fa-save"></i> Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Not In Tax Details Modal -->
+        <div class="modal fade" id="not_in_tax_details_modal" data-toggle="modal" data-backdrop="static" data-keyboard="false" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog" style="width:95%; max-width:1400px;">
+                <div class="modal-content">
+                    <div class="modal-header modal-header-add-edit">
+                        <h4 class="modal-title">
+                            <i class="fa fa-list-alt"></i>
+                            Not In Tax Details &mdash;
+                            <span style="font-weight:400;">{{nitd_empl_id}} | {{nitd_empl_name}} | Year {{nitd_payroll_year}}</span>
+                        </h4>
+                        <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+                            <div>
+                                <label style="font-weight:600; margin-right:6px;">Show</label>
+                                <select class="form-control field-select-sm" style="display:inline-block; width:80px;"
+                                        ng-model="nitd_rowLen" ng-change="nitd_setNumOfRow(nitd_rowLen)">
+                                    <option value="5">5</option>
+                                    <option value="10">10</option>
+                                    <option value="15">15</option>
+                                    <option value="20">20</option>
+                                </select>
+                            </div>
+                            <div style="margin-left:auto;">
+                                <input type="search" class="form-control" style="width:280px;"
+                                       ng-model="nitd_search" ng-keyup="nitd_search_in_list(nitd_search)" placeholder="Search..." />
+                            </div>
+                        </div>
+                        <div class="table-responsive" style="border:1px solid #ddd; border-radius:4px;">
+                            <table id="tbl_not_in_tax_details" class="table table-striped table-bordered table-hover" style="width:100%;">
+                                <thead style="background:#f9fbff; color:#2f5bb7;">
+                                    <tr>
+                                        <th class="text-center">VOUCHER NBR</th>
+                                        <th class="text-center">REGISTRY NBR</th>
+                                        <th>REGISTRY DESCR</th>
+                                        <th>TEMPLATE</th>
+                                        <th class="text-center">MONTH</th>
+                                        <th class="text-center">YEAR</th>
+                                        <th class="text-center">PERIOD FROM</th>
+                                        <th class="text-center">PERIOD TO</th>
+                                        <th class="text-center">POSTED DATE</th>
+                                        <th class="text-right">GROSS PAY</th>
+                                        <th class="text-right">NET PAY</th>
+                                        <th class="text-right">BIR TAX</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
                     </div>
                 </div>
             </div>

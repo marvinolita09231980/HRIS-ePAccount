@@ -10,10 +10,13 @@
 // Joseph M. Tombo Jr       10/18/2019      Code Creation
 //**********************************************************************************
 using HRIS_ePAccount.Models;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Mvc;
 
@@ -24,6 +27,7 @@ namespace HRIS_ePAccount.Controllers
         // GET: cRemitAutoGen
         
         HRIS_ACTEntities db_pacco = new HRIS_ACTEntities();
+        string constring = System.Configuration.ConfigurationManager.AppSettings["connetionString_act"];
 
         public ActionResult Index()
         {
@@ -211,5 +215,301 @@ namespace HRIS_ePAccount.Controllers
             Session["history_page"] = Request.UrlReferrer.ToString();
             return Json(new { message = "success" }, JsonRequestBehavior.AllowGet);
         }
+
+
+
+        // ============================================================
+        // Remittance-Info refresh
+        //   Runs the two staging refresh SPs in a separate SQL Agent
+        //   job (JOB_RefreshRemittanceInfo) and logs each step to the
+        //   existing success/error tables using src = 'remittance_info_refresh'.
+        //   This is INDEPENDENT of btn_payroll_registry_refresh /
+        //   JOB_RefreshPayrollRegistry on cJOTaxRate.
+        // ============================================================
+        [HttpPost]
+        public ActionResult StartRemittanceInfoRefresh(string payrollYear,string src)
+        {
+            var userId = Session["user_id"].ToString();
+            var starttime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+            if (string.IsNullOrWhiteSpace(payrollYear) || payrollYear.Length != 4)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "Invalid payroll year."
+                });
+            }
+
+            try
+            {
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand(@"
+                    DELETE FROM dbo.payrollregistry_refresh_job_params where src = @src;
+                    INSERT INTO dbo.payrollregistry_refresh_job_params
+                        (payroll_year, requested_by, requested_at,src)
+                    VALUES (@year, @user, SYSDATETIME(),@src);", conn))
+                {
+                    cmd.CommandTimeout = int.MaxValue;
+                    cmd.Parameters.AddWithValue("@year", payrollYear);
+                    cmd.Parameters.AddWithValue("@user",
+                        string.IsNullOrWhiteSpace(userId) ? "WebUser" : userId);
+                    cmd.Parameters.AddWithValue("@src", src);
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("msdb.dbo.sp_start_job", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = int.MaxValue;
+                    cmd.Parameters.AddWithValue("@job_name", "REMITTANCE_RefreshPayrollRegistry");
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+               
+                return Json(new
+                {
+                    success = true,
+                    is_running = true,
+                    starttime = starttime,
+                    result_msg = "Remittance-info refresh started for year " + payrollYear + "."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 14262)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    starttime = starttime,
+                    result_msg = "SQL Agent job 'JOB_RefreshRemittanceInfo' does not exist on the server."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 22022)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = true,
+                    starttime = starttime,
+                    result_msg = "A remittance-info refresh is already running. Please wait for it to finish."
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    starttime = starttime,
+                    result_msg = "ERROR: " + ex.Message
+                });
+            }
+        }
+
+        [HttpGet]
+        public ActionResult GetRemittanceInfoRefreshStatus(string payrollYear,string starttime)
+        {
+            DateTime start_time = DateTime.Parse(starttime);
+            var dtbase = "HRIS_ACT";
+            if (string.IsNullOrWhiteSpace(payrollYear))
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "Invalid payroll year."
+                }, JsonRequestBehavior.AllowGet);
+            }
+            var status = CheckRefreshStatus(payrollYear, "REMITTANCE_RefreshPayrollRegistry");
+
+            try
+            {
+                var steps = new List<object>();
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("dbo.sp_get_executing_procedure_dtl", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = int.MaxValue;
+                    cmd.Parameters.AddWithValue("@database", dtbase);
+                    cmd.Parameters.AddWithValue("@start_time", start_time);
+                    conn.Open();
+
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            steps.Add(new
+                            {
+                                status      = rdr["state"],
+                                procedure_name = rdr["procedure_name"].ToString(),
+                                event_time = Convert.ToDateTime(rdr["event_time"]).ToString("yyyy-MM-dd HH:mm:ss"),
+                            });
+                        }
+                    }
+                }
+                return Json(new
+                {
+                    success = true,
+                    steps = steps,
+                    is_running = status.IsRunning,
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "ERROR: " + ex.Message
+                }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        public ActionResult CheckUnmatch(string payrollYear)
+        {
+            try
+            {
+                var unmatch = new List<Unmatched>();
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("dbo.sp_remittance_unmatched_registry_tohdr", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = int.MaxValue;
+                    cmd.Parameters.Add("@payroll_year", SqlDbType.VarChar, 4).Value = payrollYear;
+
+                    conn.Open();
+
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            unmatch.Add(new Unmatched
+                            {
+                                info = Convert.ToInt32(rdr["info"]),
+                                info3 = Convert.ToInt32(rdr["info3"]),
+                                has_unmatch = Convert.ToBoolean(rdr["has_unmatch"])
+                            });
+                        }
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    unmatch = unmatch
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (SqlException ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    result_msg = "Database error: " + ex.Message
+                });
+            }
+        }
+
+        public ActionResult Check_hrpayroll_notin_staging(string payroll_year)
+        {
+            try
+            {
+                var unstage = new List<Unstage>();
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("dbo.sp_remittance_check_hrpayroll_notin_staging", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = int.MaxValue;
+                    cmd.Parameters.Add("@payroll_year", SqlDbType.VarChar, 4).Value = payroll_year;
+
+                    conn.Open();
+
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            unstage.Add(new Unstage
+                            {
+                                info_hris = Convert.ToInt32(rdr["info_hris"]),
+                                info3_hris = Convert.ToInt32(rdr["info3_hris"]),
+                            });
+                        }
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    unstage = unstage
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (SqlException ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    result_msg = "Database error: " + ex.Message
+                });
+
+            }
+
+           
+        }
+
+
+        private class Unmatched
+        {
+          
+            public int info { get; set; }
+            public int info3 { get; set; }
+            public bool   has_unmatch { get; set; }
+        }
+        private class Unstage
+        {
+
+            public int info_hris { get; set; }
+            public int info3_hris { get; set; }
+            
+        }
+
+        private RefreshStatus CheckRefreshStatus(string payrollYear,string jobname)
+        {
+            using (var conn = new SqlConnection(constring))
+            using (var cmd = new SqlCommand("dbo.sp_check_jobexec_status", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = int.MaxValue;
+                cmd.Parameters.AddWithValue("@p_payroll_year", payrollYear);
+                cmd.Parameters.AddWithValue("@p_job_name", jobname);
+
+                conn.Open();
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    if (rdr.Read())
+                    {
+                        return new RefreshStatus
+                        {
+                            IsRunning = Convert.ToBoolean(rdr["is_running"]),
+                            StatusMsg = rdr["status_msg"].ToString()
+                        };
+                    }
+                }
+            }
+
+            return new RefreshStatus { IsRunning = false, StatusMsg = "Unknown" };
+        }
+        private class RefreshStatus
+        {
+            public bool IsRunning { get; set; }
+            public string StatusMsg { get; set; }
+        }
+
     }
+   
 }                  

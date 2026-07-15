@@ -33,6 +33,149 @@
     </div>
 </div>
 <div class="row" style="padding:50px;" ng-app="ng_HRD_App" ng-controller="cRemitAutoGen_ctrlr">
+    <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+
+        
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+            <!-- Registry refresh — runs the 2 staging procs via SQL Agent
+                 (JOB_RefreshRemittanceInfo). Emits one toastr notif per
+                 procedure and shows live per-proc status in the popover. -->
+            <div style="position:relative;">
+                <button class="btn btn-info"
+                        title="Refresh Payroll Registry (runs 2 staging procedures). Click again while refreshing to re-show the progress panel."
+                        ng-click="btn_remittance_registry_refresh()">
+                    <i class="fa" ng-class="refreshRunning ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                    {{refreshRunning ? 'Refreshing...' : 'Refresh Registry' }} 
+                <span ng-show="unstage > 0"
+                      class="badge"
+                      style="background:#d9534f; color:#fff; font-weight:800; border-radius:999px; padding:2px 8px; margin-left:6px; font-size:12px;">
+                    {{unstage}}
+                </span>
+                </button>
+
+                <!-- Per-procedure status popover.
+                     Visibility is driven solely by `refreshPopoverOpen` so a
+                     transient empty status poll cannot collapse the popover
+                     while the SQL job is still working in the background. -->
+                <div ng-show="refreshPopoverOpen"
+                     style="position:absolute; top:100%; right:0; margin-top:6px; width:520px; max-width:95vw;
+                            border:1px solid #ddd; border-radius:6px; overflow:hidden;
+                            box-shadow:0 8px 24px rgba(0,0,0,0.18); z-index:1000; background:#fff;">
+                    <div style="background:linear-gradient(135deg,#2c3e50,#3498db); color:#fff; padding:8px 14px; font-weight:600; font-size:12px; letter-spacing:.4px; display:flex; align-items:center; justify-content:space-between;">
+                        <span><i class="fa fa-cogs" style="margin-right:7px;"></i>Registry Refresh Progress</span>
+                        <button type="button"
+                                ng-click="hideRefreshPopover()"
+                                title="Close (refresh keeps running in the background)"
+                                style="background:transparent; border:none; color:#fff; font-size:14px; line-height:1; padding:0 4px; cursor:pointer; opacity:.85;">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <div style="padding:10px 14px;">
+                        <div ng-repeat="step in remitRefreshSteps"
+                             style="display:flex; align-items:center; padding:6px 0; border-bottom:1px solid #f1f1f1; font-size:12px;">
+                            <span style="width:22px; text-align:center;">
+                                <i ng-if="step.status === 'RUNNING'"
+                                   class="fa fa-spinner fa-spin" style="color:#3498db;"></i>
+                                <i ng-if="step.status === 'FINISHED'"
+                                   class="fa fa-check-circle" style="color:#27ae60;"></i>
+                                <i ng-if="step.status === 'FAILED'"
+                                   class="fa fa-times-circle" style="color:#c0392b;"></i>
+                            </span>
+                            <span style="margin-left:8px; font-family:monospace; font-size:11px; flex:1; word-break:break-all;">
+                                {{step.procedure_name}}
+                            </span>
+                            <span ng-if="step.status === 'RUNNING'"
+                                  style="font-size:10px; color:#3498db; font-weight:600;">PROCESSING</span>
+                            <span ng-if="step.status === 'FINISHED'"
+                                  style="font-size:10px; color:#27ae60; font-weight:600;">PROCESSED</span>
+                            <span ng-if="step.status === 'FAILED'"
+                                  style="font-size:10px; color:#c0392b; font-weight:600;" >ERROR</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Refresh Log Panel -->
+            <div style="position:relative;">
+                <button class="btn btn-default btn-sm"
+                        ng-click="toggleRefreshLog()"
+                        title="Payroll Registry Refresh Log"
+                        style="border-radius:4px; font-size:12px; position:relative; z-index:1001;">
+                   
+                    <i class="fa" ng-class="showRefreshLog ? 'fa-chevron-up' : 'fa-history'"></i>
+                    {{showRefreshLog ? 'Hide Log' : 'Refresh Log'}}
+                </button>
+                <div ng-show="showRefreshLog"
+                     style="position:absolute; top:100%; right:0; margin-top:4px; width:960px; max-width:95vw;
+                 border:1px solid #ddd; border-radius:6px; overflow:hidden;
+                 box-shadow:0 8px 24px rgba(0,0,0,0.18); z-index:1000; background:#fff;">
+                    <div style="background:linear-gradient(135deg,#2c3e50,#3498db); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+                        <span style="font-weight:600; font-size:13px; letter-spacing:.4px;">
+                            <i class="fa fa-history" style="margin-right:7px;"></i>Payroll Registry Refresh Log
+                        </span>
+                        <button class="btn btn-xs" ng-click="loadRefreshLog()"
+                                ng-disabled="refreshLogLoading"
+                                style="background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.3); border-radius:4px;">
+                            <i class="fa" ng-class="refreshLogLoading ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                        </button>
+                    </div>
+                    <div style="overflow-x:auto; max-height:320px; overflow-y:auto;">
+                        <table class="table table-bordered table-condensed" style="margin-bottom:0; font-size:12px; min-width:900px;">
+                            <thead>
+                                <tr style="background:#f0f4f8; color:#34495e; font-size:11px; text-transform:uppercase; letter-spacing:.5px;">
+                                    <th style="width:80px; text-align:center;">Outcome</th>
+                                    <th style="width:40px; text-align:center;">#</th>
+                                    <th style="width:145px;">Batch ID</th>
+                                    <th style="width:60px; text-align:center;">Year</th>
+                                    <th style="width:90px;">Error Source</th>
+                                    <th>Message</th>
+                                    <th style="width:140px;">Started At</th>
+                                    <th style="width:140px;">Finished At</th>
+                                    <th style="width:70px; text-align:center;">Duration (s)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-if="refreshLogLoading">
+                                    <td colspan="9" class="text-center" style="padding:20px; color:#888;">
+                                        <i class="fa fa-spinner fa-spin"></i> Loading...
+                                    </td>
+                                </tr>
+                                <tr ng-if="!refreshLogLoading && refreshLogData.length === 0">
+                                    <td colspan="9" class="text-center" style="padding:20px; color:#aaa;">
+                                        <i class="fa fa-inbox"></i> No log records found.
+                                    </td>
+                                </tr>
+                                <tr ng-repeat="row in refreshLogData"
+                                    ng-class="row.outcome === 'ERROR' ? 'danger' : ''">
+                                    <td style="text-align:center; vertical-align:middle;">
+                                        <span ng-if="row.outcome === 'SUCCESS'"
+                                              style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#d4edda; color:#155724; letter-spacing:.3px;">
+                                            <i class="fa fa-check-circle"></i> SUCCESS
+                                        </span>
+                                        <span ng-if="row.outcome === 'ERROR'"
+                                              style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#f8d7da; color:#721c24; letter-spacing:.3px;">
+                                            <i class="fa fa-times-circle"></i> ERROR
+                                        </span>
+                                    </td>
+                                    <td style="text-align:center; vertical-align:middle; color:#888;">{{row.id}}</td>
+                                    <td style="vertical-align:middle; font-family:monospace; font-size:11px;">{{row.batch_id}}</td>
+                                    <td style="text-align:center; vertical-align:middle;">{{row.payroll_year}}</td>
+                                    <td style="vertical-align:middle; color:#c0392b;">{{row.err_source || '—'}}</td>
+                                    <td style="vertical-align:middle;">{{row.message}}</td>
+                                    <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.started_at}}</td>
+                                    <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.event_time}}</td>
+                                    <td style="text-align:center; vertical-align:middle; font-weight:600;">{{row.duration_seconds}}s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- End Refresh Log Panel -->
+        </div>
+
+    </div>
     <div class="col-lg-12" style="padding:5% 5% 5% 5%;border: 1px solid gray;border-radius:10px;background-color:lightgray;">
         <div class="ibox float-e-margins">
             <div class="ibox-title" style="background-color:#507CD1;color:white;">
@@ -95,7 +238,7 @@
                         <div style="width:70%;float:right;">
                             <select class="form-control" id="ddl_remittance_type" ng-model="ddl_remittance_type" ng-change="SelectedRemittanceType_Change(ddl_remittance_type)">
                                 <option value="">--Select Here--</option>
-                                <option ng-repeat="rm_type in remittance_type_data"  value="{{rm_type.remittancetype_code}}">{{rm_type.remittancetype_descr}}</option>
+                                <option ng-repeat="rm_type in remittance_type_data" value="{{rm_type.remittancetype_code}}">{{rm_type.remittancetype_descr}}</option>
                             </select>
                             <label id="lbl_ddl_remittance_type_req" class="lbl_required"></label>
                         </div>

@@ -4,7 +4,7 @@
  * Purpose of this Script:  This is the main angular script for cRemittance Auto Generation
  *                          to bind our data from backend to object in the front end design
 */
-ng_HRD_App.controller("cRemitAutoGen_ctrlr", function ($scope, $compile, $http, $filter) {
+ng_HRD_App.controller("cRemitAutoGen_ctrlr", function ($scope, $compile, $http, $filter, $interval, $timeout) {
     var s = $scope
     var h = $http
 
@@ -14,23 +14,46 @@ ng_HRD_App.controller("cRemitAutoGen_ctrlr", function ($scope, $compile, $http, 
     s.ddl_employment_type   = ""
     s.ddl_remittance_type   = ""
     s.ddl_batch_nbr         = "S"
-    s.batch_disabled        = true;
+    s.batch_disabled = true;
+    s.unstage = 0;
     var d = new Date();
     var n = d.getFullYear().toString();
     s.ddl_remittance_year   = n;
-    s.ddl_remittance_month  = (d.getMonth() + 1).toString();
+    s.ddl_remittance_month = (d.getMonth() + 1).toString();
+    s.starttime = "";
     //Initialize Request to backend to get the data for employment type and remittance type
+
+    s.check_hrpayroll_notin_staging = function (year) {
+        
+        h.post('../cRemitAutoGen/Check_hrpayroll_notin_staging', {
+            payroll_year: year
+        })
+            .then(function (resp) {
+                if (resp.data.success) {
+                    var d = resp.data.unstage[0];
+                   console.log(d)
+                    s.unstage = d.info_hris + d.info3_hris;
+                }
+
+            })
+            .catch(function () {
+                console.log("error")
+            });
+    }
     function init()
     {
         RetrieveYear();
+        
 
         //Initialize and request backend data...
         //Initialize and request backend data...
         h.post("../cRemitAutoGen/initializeData", { par_empType: s.ddl_employment_type }).then(function (d) {
             s.employment_type_data = d.data.empType;
             s.remittance_type_data = d.data.sp_remittance;
-           
+            
+            s.check_hrpayroll_notin_staging(s.ddl_remittance_year);
         });
+        
     } 
 
 
@@ -67,19 +90,55 @@ ng_HRD_App.controller("cRemitAutoGen_ctrlr", function ($scope, $compile, $http, 
     //**************************************//
     //***Select-Remittance-Type-DropDown****//
     //**************************************// 
-    s.SelectedRemittanceType_Change = function (remittance_code)
-    {
+    s.SelectedRemittanceType_Change = function (remittance_code) {
         ValidationResultColor("ALL", false);
-        if (remittance_code == "08")
-        {
+        if (remittance_code == "08") {
             s.batch_disabled = false;
         }
-        else
-        {
+        else {
             s.ddl_batch_nbr = "S";
             s.batch_disabled = true;
         }
     }
+
+    // //**************************************//
+    // //***Select-Remittance-Type-DropDown****//
+    // //**************************************// 
+    // s.SelectedRemittanceType_Change = function (remittance_code) {
+    //     var param_year = $("#ddl_remittance_year").val();
+
+    //     s.checkUnmatch().then(function (r) {
+
+    //         if (r.blocked) {
+
+    //             swal({
+    //                 title: "Refresh Registry Required",
+    //                 text: "You need to Refresh Registry. There are unmatched payroll registry record(s) for year " + param_year + ".",
+    //                 icon: "warning",
+    //                 buttons: {
+    //                     confirm: {
+    //                         text: "OK",
+    //                         className: "btn-warning"
+    //                     }
+    //                 }
+    //             });
+
+    //             return;
+    //         }
+    //         else {
+
+    //             ValidationResultColor("ALL", false);
+
+    //             if (remittance_code == "08") {
+    //                 s.batch_disabled = false;
+    //             }
+    //             else {
+    //                 s.ddl_batch_nbr = "S";
+    //                 s.batch_disabled = true;
+    //             }
+    //         }
+    //     });
+    // }
 
      //**************************************************************//
     //***Occure when btn_generate_remittance is click by the user***//
@@ -185,6 +244,195 @@ ng_HRD_App.controller("cRemitAutoGen_ctrlr", function ($scope, $compile, $http, 
         }
         
     }
+
+    // ============================================================
+    // Registry refresh — fires SQL Agent job JOB_RefreshRemittanceInfo,
+    // which runs the two staging procs sequentially. Each procedure
+    // emits its own success/error row; polling surfaces one notif per
+    // procedure as it finishes.
+    //   1) sp_refresh_staging_payrollregistry_info_HRIS_ACT_tbl
+    //   2) sp_refresh_staging_vw_payrollregistry_info3_HRIS_ACT_tbl
+    // ============================================================
+    s.refreshRunning = false;
+    // Popover visibility is intentionally decoupled from `refreshRunning` and
+    // from the per-step status. It's only opened when the user clicks the
+    // refresh button (or re-clicks it to peek at progress) and only closed
+    // when the user clicks the X. This way an early empty poll response —
+    // where the status table doesn't have rows yet — can't collapse the
+    // popover while the job is still working in the background.
+    s.refreshPopoverOpen = false;
+    s.remitRefreshSteps = [];
+
+    s.hideRefreshPopover = function () {
+        s.refreshPopoverOpen = false;
+    };
+
+    s.btn_remittance_registry_refresh = function () {
+        // If a refresh is already in progress, the button just re-reveals
+        // the progress popover (in case the user previously X'd it out).
+        // Do NOT kick off a new run while one is still going.
+        if (s.refreshRunning) {
+            s.refreshPopoverOpen = true;
+            return;
+        }
+
+
+
+        var param_year = $("#ddl_remittance_year").val();
+        if (!param_year) {
+            swal({ title: 'Year required', text: 'Please select a remittance year first.', type: 'warning' });
+            return;
+        }
+
+        s.refreshPopoverOpen = true;
+        
+
+        $http.post('/cRemitAutoGen/StartRemittanceInfoRefresh', {
+            payrollYear: param_year,
+            src: "remittance"
+        }).then(function (resp) {
+            if (resp.data.success) {
+                s.refreshRunning = true;
+                s.refreshPopoverOpen = true;
+                s.starttime = resp.data.starttime;
+                console.log(s.starttime);
+                startRegistryRefreshPolling(param_year, resp.data.starttime);
+               
+            } else if (resp.data.is_running) {
+                // Server says a refresh is already in progress (e.g. started in
+                // a previous session/tab). Attach to it: open the progress
+                // popover and start polling instead of bailing with an error.
+                s.starttime = resp.data.starttime;
+                console.log(s.starttime);
+                s.refreshRunning = true;
+                s.refreshPopoverOpen = true;
+                toastr.info(resp.data.result_msg || 'A remittance-info refresh is already running.');
+                startRegistryRefreshPolling(param_year, s.starttime);
+            } else {
+                // Hard failure (job missing, exception, etc) — close the
+                // popover so we don't show a misleading empty progress panel.
+                console.log(resp.data.is_running)
+                s.refreshPopoverOpen = false;
+                swal({
+                    title: 'Refresh Failed',
+                    text: resp.data.result_msg || 'An unexpected error occurred.',
+                    type: 'error',
+                    confirmButtonColor: '#d9534f',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+    };
+
+    s.checkUnmatch = function () {
+
+        var param_year = $("#ddl_remittance_year").val();
+
+        return $http.post('/cRemitAutoGen/CheckUnmatch', {
+            payrollYear: param_year
+        })
+            .then(function (res) {
+
+                if (res.data.success) {
+
+                    var retdata = res.data.unmatch[0].has_unmatch;
+
+                    if (retdata) {
+                        return {
+                            blocked: true,
+                            count: res.data.unmatch.length
+                        };
+                    }
+                    else {
+                        return {
+                            blocked: false,
+                            count: 0
+                        };
+                    }
+                }
+
+                return {
+                    blocked: false,
+                    count: 0
+                };
+
+            }, function () {
+
+                return {
+                    blocked: false,
+                    count: 0
+                };
+            });
+    }
+
+    function startRegistryRefreshPolling(year,starttime) {
+        if (s.remitPollPromise) {
+            $interval.cancel(s.remitPollPromise);
+        }
+        s.remitPollPromise = $interval(function () {
+            $http.get('/cRemitAutoGen/GetRemittanceInfoRefreshStatus?payrollYear=' + year + '&starttime=' + starttime)
+                .then(function (resp) {
+                    if (!resp.data.success) {
+                        $interval.cancel(s.remitPollPromise);
+                        s.refreshRunning = false;
+                        toastr.error('REMITTANCE_RefreshPayrollRegistry job failed: ' + (resp.data.result_msg || 'Unknown error'));
+                        return;
+                    }
+                    var runningcount = 0;
+                        
+                    s.remitRefreshSteps = resp.data.steps
+
+                    console.log(s.remitRefreshSteps)
+
+                    if (resp.data.is_running) {
+                        s.refreshPopoverOpen = true
+                    }
+                    else {
+                        $interval.cancel(s.remitPollPromise);
+                        if (resp.data.success) {
+                            toastr.success('REMITTANCE_RefreshPayrollRegistry job completed successfully.');
+                        }
+                        s.remitPollPromise = null;
+                        s.refreshRunning = false;
+                        s.check_hrpayroll_notin_staging(year);
+                       
+
+                    }
+
+                }, function () {
+                    $interval.cancel(s.remitPollPromise);
+                    s.refreshRunning = false;
+                });
+        }, 3000);
+    }
+
+    s.showRefreshLog = false;
+    s.refreshLogData = [];
+    s.refreshLogLoading = false;
+
+    s.toggleRefreshLog = function () {
+        s.showRefreshLog = !s.showRefreshLog;
+       
+        if (s.showRefreshLog) {
+            s.loadRefreshLog(s.showRefreshLog);
+        }
+    };
+
+    s.loadRefreshLog = function () {
+        s.refreshLogLoading = true;
+        var src = "remittance";
+        $http.get('../cJOTaxRate/GetRefreshLog?src=' + src)
+            .then(function (resp) {
+                s.refreshLogData = resp.data.success ? resp.data.data : [];
+                s.refreshLogLoading = false;
+            })
+            .catch(function () {
+                s.refreshLogData = [];
+                s.refreshLogLoading = false;
+            });
+    };
+
+    
 
      //***********************************************************//
     //***Field validation everytime generation button is click***//

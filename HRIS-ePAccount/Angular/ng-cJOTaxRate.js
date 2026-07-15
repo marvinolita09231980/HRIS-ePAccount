@@ -13,7 +13,7 @@
 
 
 
-ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $filter) {
+ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $filter, $interval) {
     var s = $scope
     var h = $http
     s.year = []
@@ -46,6 +46,11 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
     s.isDisabledExmpt = false
     s.pending_gen_count = 0;
     s.failed_gen_count = 0;
+    s.unmatched_registry_count = 0;
+    s.refreshRunning = false;
+    s.lastResult = null;
+    s.currentUser = '';
+    s.pollPromise = null;
 
     toastr.options = {
         closeButton: true,
@@ -197,6 +202,7 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             s.allow_print = d.data.um.allow_print
             s.allow_edit_history = d.data.um.allow_edit_history
             s.allow_view = 1
+            s.currentUser = d.data.um.user_id
 
             s.department_data = d.data.department_list
             s.bir_class_data = d.data.bir_class_list
@@ -239,6 +245,8 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             }
 
             $("#gearLoader").fadeOut(200)
+
+            s._ensureRegistryRefreshed();
         })
     }
     init()
@@ -351,8 +359,11 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
                         "mData": "cnt",
                         "bSortable": false,
                         "mRender": function (data, type, full, row) {
-                            var count = data || 0;
-                            return "<center><button type='button' class='btn btn-info btn-xs' ng-click=\"btn_cnt_action(" + row["row"] + ")\">" + count + "</button></center>";
+                            var count = parseFloat(data) || 0;
+                            if (count > 0) {
+                                return "<center><button type='button' class='btn btn-warning btn-xs' style='font-weight:700;' ng-click=\"btn_cnt_action('" + full["empl_id"] + "')\">" + count + "</button></center>";
+                            }
+                            return "<div class='text-center' style='color:#999;'>" + count + "</div>";
                         }
                     },
 
@@ -467,6 +478,9 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             h.post("../cJOTaxRate/SaveJobParams", { par_payroll_year: par_year });
         }
 
+        // Refresh unmatched payroll registry count badge for the new year
+        s.loadUnmatchedRegistryCount();
+
         $("#gearLoader").fadeIn(200)
 
 
@@ -554,6 +568,7 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
         s.chckbx_vat_val = false;
         s.chckbx_with_sworn = false;
         s.chckbx_without_sworn = false;
+        s.chckbx_not_in_tax = false;
         s._datalistgrid_master = null;
         s._datalistgrid_full = null;
         s._datalistgrid_full_fr = null;
@@ -594,6 +609,8 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
 
                 }).then(function (d) {
 
+                    var empl_ids = [];
+
                     if (d.data.sp_payrollemployee_tax_hdr_tbl_list.length > 0) {
                         s.loadQueueCounts();
 
@@ -602,17 +619,21 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
                         s.oTable.fnClearTable();
                         s.oTable.fnAddData(s.datalistgrid)
 
-                        // Populate JO_job_param_list with the loaded empl_ids
-                        var empl_ids = s.datalistgrid.map(function (x) { return x.empl_id; });
-
-                        h.post("../cJOTaxRate/SaveJobParamList", {
-                            par_payroll_year: $("#ddl_year").val(),
-                            par_empl_ids: empl_ids
-                        });
+                        empl_ids = s.datalistgrid.map(function (x) { return x.empl_id; });
                     }
                     else {
                         s.oTable.fnClearTable();
                     }
+
+                    // Refresh JO_job_param_list with the new department's empl_ids
+                    // (or clear it when the department has no rows), then refresh
+                    // the generation list so it reflects the new selection.
+                    h.post("../cJOTaxRate/SaveJobParamList", {
+                        par_payroll_year: $("#ddl_year").val(),
+                        par_empl_ids: empl_ids
+                    }).then(function () {
+                        s.btn_refresh_generation_status();
+                    });
 
                     $("#gearLoader").fadeOut(200)
 
@@ -643,6 +664,7 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
 
 
     s.loadPendingGenCount = function () {
+
 
         var yr = s.ddl_year || $("#ddl_year").val();
         if (!yr) return;
@@ -776,6 +798,58 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
         });
     };
 
+    s.loadUnmatchedRegistryCount = function () {
+        var yr = $("#ddl_year").val();
+        if (!yr || yr.indexOf("undefined") !== -1) {
+            yr = new Date().getFullYear().toString();
+        }
+        console.log(yr)
+        h.post("../cJOTaxRate/GetUnmatchedPayrollRegistryCount", {
+            par_payroll_year: yr
+        }).then(function (d) {
+            if (d.data.message === "success") {
+                s.unmatched_registry_count = d.data.unmatched_count || 0;
+            } else {
+                s.unmatched_registry_count = 0;
+            }
+        }, function () {
+            s.unmatched_registry_count = 0;
+        });
+    };
+
+    // Refresh the unmatched payroll registry count. If > 0, show a warning
+    // modal and resolve with { blocked: true } so the caller can abort.
+    s._ensureRegistryRefreshed = function () {
+        var yr = $("#ddl_year").val() ;
+        if (!yr || yr.indexOf("undefined") !== -1) {
+            yr = new Date().getFullYear().toString();
+        }
+     
+        return h.post("../cJOTaxRate/GetUnmatchedPayrollRegistryCount", {
+            par_payroll_year: yr
+        }).then(function (d) {
+            var cnt = (d.data && d.data.message === "success")
+                ? (d.data.unmatched_count || 0)
+                : 0;
+            s.unmatched_registry_count = cnt;
+
+            if (cnt > 0) {
+                swal({
+                    title: "Refresh Registry Required",
+                    text: "You need to Refresh Registry. There are " + cnt +
+                          " unmatched payroll registry record(s) for year " + yr + ".",
+                    icon: "warning",
+                    buttons: { confirm: { text: "OK", className: "btn-warning" } }
+                });
+                return { blocked: true, count: cnt };
+            }
+            return { blocked: false, count: 0 };
+        }, function () {
+            // On API error, do not block — just allow the original action.
+            return { blocked: false, count: 0 };
+        });
+    };
+
 
 
     function clearentry() {
@@ -876,6 +950,13 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
 
 
     s.btn_generate_all_jo_tax = function () {
+        s._ensureRegistryRefreshed().then(function (gate) {
+            if (gate.blocked) return;
+            _btn_generate_all_jo_tax_run();
+        });
+    };
+
+    function _btn_generate_all_jo_tax_run() {
         swal({
             title: "Generate Tax for All JO Employees?",
             text: "This will generate the tax header and detail for all Job Order employees in the selected payroll year.",
@@ -1168,7 +1249,10 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             return;
         }
 
-        $("#gearLoaderWithQuickStat").fadeIn(200);
+        var showLoader = s.activeTab === 'generation';
+        if (showLoader) {
+            $("#gearLoaderWithQuickStat").fadeIn(200);
+        }
         $("#btn_refresh_icon").removeClass("fa fa-refresh");
         $("#btn_refresh_icon").addClass("fa fa-spinner fa-spin");
 
@@ -1191,14 +1275,16 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
 
                 var now = new Date();
                 s.lastRefreshTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
+                console
                 if (d.data.jobIsRunning) {
                     setTimeout(pollStatus, 3000);
                 } else {
 
                     $("#btn_refresh_icon").removeClass("fa fa-spinner fa-spin");
                     $("#btn_refresh_icon").addClass("fa fa-refresh");
-                    $("#gearLoaderWithQuickStat").fadeOut(200);
+                    if (showLoader) {
+                        $("#gearLoaderWithQuickStat").fadeOut(200);
+                    }
 
                     if (target_empl_id && s.datalistgrid_gen.length > 0) {
                         s.datalistgrid_gen.refreshTable("datalist_grid_gen", target_empl_id);
@@ -1209,7 +1295,9 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
                 console.error('Error refreshing generation status:', error);
                 $("#btn_refresh_icon").removeClass("fa fa-spinner fa-spin");
                 $("#btn_refresh_icon").addClass("fa fa-refresh");
-                $("#gearLoaderWithQuickStat").fadeOut(200);
+                if (showLoader) {
+                    $("#gearLoaderWithQuickStat").fadeOut(200);
+                }
             });
         }
 
@@ -1285,6 +1373,13 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
     };
 
     s.getWithErrorsEmplIdList = function () {
+        s._ensureRegistryRefreshed().then(function (gate) {
+            if (gate.blocked) return;
+            _getWithErrorsEmplIdList_run();
+        });
+    };
+
+    function _getWithErrorsEmplIdList_run() {
 
         var ddlyear = $("#ddl_year").val();
         var ddldept = $("#ddl_department").val();
@@ -1337,8 +1432,11 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             var data = response.data;
 
             if (data.success) {
-                swal(data.message, { icon: "success" });
-                s.btn_refresh_generation_status();
+                // swal(data.message, { icon: "success" });
+                setTimeout(function () {
+                    s.btn_refresh_generation_status();
+                }, 1000);
+                
             } else {
                 swal("Generation Failed!", data.message, "error");
                 $("#btn_refresh_icon").removeClass("fa fa-spinner fa-spin");
@@ -1355,12 +1453,18 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
     };
 
 
-
     s.btn_regenerate_from_status = function (empl_id, employee_name) {
+        s._ensureRegistryRefreshed().then(function (gate) {
+            if (gate.blocked) return;
+            _btn_regenerate_from_status_run(empl_id, employee_name);
+        });
+    };
 
-        
+    function _btn_regenerate_from_status_run(empl_id, employee_name) {
+
+
         var ddlyear = $("#ddl_year").val();
-        
+
         swal({
             title: "Regenerate JO Tax?",
             text: "Are you sure you want to regenerate JO tax for " + employee_name + "?",
@@ -1442,32 +1546,114 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
 
     }
 
-    s.btn_cnt_action = function (id_ss) {
-        var table = $('#datalist_grid').DataTable();
-        var info  = table.page.info();
-        var history = (s.chckbx_history == true) ? "Y" : "N";
+    // ──────────────────────────────────────────────────────────────────────────
+    // Not In Tax Details — modal helpers
+    // ──────────────────────────────────────────────────────────────────────────
+    s.nitd_rowLen     = "10";
+    s.nitd_search     = "";
+    s.nitd_data       = [];
+    s.nitd_oTable     = null;
+    s.nitd_empl_id    = "";
+    s.nitd_empl_name  = "";
+    s.nitd_payroll_year = "";
 
-        h.post("../cJOTaxRate/PreviousValuesonPage_cJOTaxRate", {
-              par_year           : s.ddl_year
-            , par_empl_id: dtlg.empl_id
-            , par_empl_name: dtlg.employee_name
-            , par_department     : $("#ddl_department option:selected").html()
-            , par_show_entries   : $("#ddl_show_entries option:selected").val()
-            , par_page_nbr       : info.page
-            , par_search         : s.search_box
-            , par_sort_value     : sort_value
-            , par_sort_order     : sort_order
-            , par_position: dtlg.position_title1
-            , par_effective_date: dtlg.effective_date
-            , par_department_code: $("#ddl_department").val()
-            , par_history        : history
-        }).then(function () {
-            return h.post("../cJOTaxRate/PreviousValuesonPage_cJOTaxNotInDetails", {
-                par_empl_id: dtlg.empl_id,
-                par_year   : s.ddl_year
-            });
-        }).then(function () {
-            window.location.replace("/cJOTaxNotInDetails");
+    function nitd_formatDate(val) {
+        if (!val) return "";
+        var m = /\d+/.exec(val.toString());
+        if (m) {
+            var d = new Date(parseInt(m[0]));
+            return $filter('date')(d, 'yyyy-MM-dd');
+        }
+        return val;
+    }
+
+    function nitd_safe(v) {
+        return (v === null || v === undefined) ? "" : v;
+    }
+
+    function nitd_init_table(par_data) {
+        s.nitd_data = par_data || [];
+        if (s.nitd_oTable) {
+            s.nitd_oTable.fnClearTable();
+            if (s.nitd_data.length > 0) s.nitd_oTable.fnAddData(s.nitd_data);
+            return;
+        }
+
+        s.nitd_oTable = $('#tbl_not_in_tax_details').dataTable({
+            data: s.nitd_data,
+            stateSave: false,
+            sDom: 'rt<"bottom"p>',
+            pageLength: parseInt(s.nitd_rowLen),
+            autoWidth: false,
+            columns: [
+                { "mData": "voucher_nbr",          "mRender": function (d) { return "<div class='text-center'>" + nitd_safe(d) + "</div>"; } },
+                { "mData": "payroll_registry_nbr", "mRender": function (d) { return "<div class='text-center'>" + nitd_safe(d) + "</div>"; } },
+                { "mData": "payroll_registry_descr","mRender": function (d) { return "<div class='text-left'>" + nitd_safe(d) + "</div>"; } },
+                {
+                    "mData": null,
+                    "mRender": function (d, t, full) {
+                        return "<div class='text-left'>" + nitd_safe(full.payrolltemplate_code) + " - " + nitd_safe(full.payrolltemplate_descr) + "</div>";
+                    }
+                },
+                { "mData": "payroll_month", "mRender": function (d) { return "<div class='text-center'>" + nitd_safe(d) + "</div>"; } },
+                { "mData": "payroll_year",  "mRender": function (d) { return "<div class='text-center'>" + nitd_safe(d) + "</div>"; } },
+                { "mData": "period_from",   "mRender": function (d) { return "<div class='text-center'>" + nitd_formatDate(d) + "</div>"; } },
+                { "mData": "period_to",     "mRender": function (d) { return "<div class='text-center'>" + nitd_formatDate(d) + "</div>"; } },
+                { "mData": "posted_date",   "mRender": function (d) { return "<div class='text-center'>" + nitd_formatDate(d) + "</div>"; } },
+                { "mData": "gross_pay",     "mRender": function (d) { return "<div class='text-right' style='padding-right:8px;'>" + currency(d) + "</div>"; } },
+                { "mData": "net_pay",       "mRender": function (d) { return "<div class='text-right' style='padding-right:8px;'>" + currency(d) + "</div>"; } },
+                { "mData": "bir_tax",       "mRender": function (d) { return "<div class='text-right' style='padding-right:8px;'>" + currency(d) + "</div>"; } }
+            ],
+            "createdRow": function (row) {
+                $compile(row)($scope);
+            }
+        });
+
+        s.nitd_oTable.fnClearTable();
+        if (s.nitd_data.length > 0) s.nitd_oTable.fnAddData(s.nitd_data);
+    }
+
+    s.nitd_search_in_list = function (val) {
+        if ($.fn.DataTable.isDataTable('#tbl_not_in_tax_details')) {
+            $('#tbl_not_in_tax_details').DataTable().search(val || "").draw();
+        }
+    };
+
+    s.nitd_setNumOfRow = function (val) {
+        s.nitd_rowLen = val;
+        if ($.fn.DataTable.isDataTable('#tbl_not_in_tax_details')) {
+            $('#tbl_not_in_tax_details').DataTable().page.len(parseInt(val)).draw();
+        }
+    };
+
+    s.btn_cnt_action = function (id_ss) {
+        var dtlg = (s.datalistgrid || []).filter(function (i) {
+            return i.empl_id == id_ss;
+        })[0];
+
+        if (!dtlg) return;
+
+        s.nitd_empl_id      = dtlg.empl_id;
+        s.nitd_empl_name    = dtlg.employee_name;
+        s.nitd_payroll_year = $("#ddl_year").val();
+
+        $("#gearLoader").fadeIn(200);
+
+        h.post("../cJOTaxRate/GetNotInTaxDetailsList", {
+            par_empl_id      : dtlg.empl_id,
+            par_payroll_year : s.nitd_payroll_year
+        }).then(function (d) {
+            $("#gearLoader").fadeOut(200);
+
+            if (d.data.message === "success") {
+                nitd_init_table(d.data.data || []);
+                $("#not_in_tax_details_modal").modal("show");
+            } else {
+                swal("Error", d.data.error || "Failed to load data.", "error");
+            }
+        }).catch(function () {
+            $("#gearLoader").fadeOut(200);
+            swal("Error", "An unexpected error occurred.", "error");
         });
     };
 
@@ -2686,6 +2872,9 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
         } else if (s.chckbx_without_sworn) {
             filtered = filtered.filter(function (row) { return !(row.with_sworn == true || row.with_sworn == 1 || row.with_sworn === 'true'); });
         }
+        if (s.chckbx_not_in_tax) {
+            filtered = filtered.filter(function (row) { return (parseFloat(row.cnt) || 0) > 0; });
+        }
 
         s.oTable.fnClearTable();
         if (filtered.length > 0) s.oTable.fnAddData(filtered);
@@ -2715,6 +2904,11 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
     s.chckbx_without_sworn_Change = function (checked) {
         s.chckbx_without_sworn = checked;
         if (checked) s.chckbx_with_sworn = false;
+        _applyFilters();
+    }
+
+    s.chckbx_not_in_tax_Change = function (checked) {
+        s.chckbx_not_in_tax = checked;
         _applyFilters();
     }
 
@@ -3153,11 +3347,10 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
         }
 
         var status_bool  = (s.vat_status === "Active");
-        var action_url   = vat_isEdit ? "../cJOTaxRate/UpdateVATEmployee" : "../cJOTaxRate/SaveVATEmployee";
+        var action_url   = "../cJOTaxRate/SaveVATEmployee";
 
         h.post(action_url, {
             empl_id        : s.vat_empl_id,
-            effective_date : s.vat_effective_date,
             vat_value      : parseFloat(s.vat_value),
             status         : status_bool
         }).then(function (d) {
@@ -3365,6 +3558,88 @@ ng_HRD_App.controller("cJOTaxRate_ctrlr", function ($scope, $compile, $http, $fi
             $("#lbl_" + field + "_req").text("");
         }
     }
+
+    s.btn_payroll_registry_refresh = function () {
+        var param_year = $("#ddl_year").val()
+        $http.post('/cJOTaxRate/StartRefresh', {
+            payrollYear: param_year,
+            src: "taxrate"
+        }).then(function (resp) {
+            if (resp.data.success) {
+                s.refreshRunning = true;
+                startPolling(param_year);
+            } else if (resp.data.is_running) {
+                swal({
+                    title: 'Refresh Failed',
+                    text: resp.data.result_msg,
+                    type: 'error',
+                    confirmButtonColor: '#d9534f',
+                    confirmButtonText: 'OK'
+                });
+
+            } else {
+                swal({
+                    title: 'Refresh Failed',
+                    text: resp.data.result_msg || 'An unexpected error occurred.',
+                    type: 'error',
+                    confirmButtonColor: '#d9534f',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
+    };
+
+    function startPolling(year) {
+        s.pollPromise = $interval(function () {
+            $http.get('/cJOTaxRate/GetRefreshStatus?payrollYear=' + year)
+                .then(function (resp) {
+                    if (!resp.data.is_running) {
+                        $interval.cancel(s.pollPromise);
+                        s.refreshRunning = false;
+                        s.lastResult = resp.data.last_result;
+                        console.log(resp.data.last_result)
+                        console.log(resp.data.last_result.outcome)
+                        if (resp.data.last_result &&
+                            resp.data.last_result.outcome === 'SUCCESS') {
+                            toastr.success(resp.data.last_result.message);
+                        } else if (resp.data.last_result) {
+                            toastr.error(resp.data.last_result.message);
+                        }
+                        s.loadUnmatchedRegistryCount();
+                    }
+                });
+        }, 3000);
+    }
+
+    // *** Refresh Log Panel ***
+
+    s.showRefreshLog   = false;
+    s.refreshLogData   = [];
+    s.refreshLogLoading = false;
+
+    s.toggleRefreshLog = function () {
+        s.showRefreshLog = !s.showRefreshLog;
+        console.log()
+        if (s.showRefreshLog) {
+            s.loadRefreshLog(s.showRefreshLog);
+        }
+    };
+
+    s.loadRefreshLog = function () {
+        s.refreshLogLoading = true;
+        var src = "payrollregistry_info3"; 
+        $http.get('../cJOTaxRate/GetRefreshLog?src=' + src)
+            .then(function (resp) {
+                s.refreshLogData    = resp.data.success ? resp.data.data : [];
+                s.refreshLogLoading = false;
+            })
+            .catch(function () {
+                s.refreshLogData    = [];
+                s.refreshLogLoading = false;
+            });
+    };
+
+    // *** End Refresh Log Panel ***
 
     //***************************Functions end*********************************************************//
 

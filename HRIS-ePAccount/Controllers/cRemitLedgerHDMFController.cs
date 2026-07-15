@@ -541,6 +541,7 @@ namespace HRIS_ePAccount.Controllers
             string filename = "";
             var filePath = "";
             var remittype = "";
+
             Excel.Application xlApp = new Excel.Application();
 
             try
@@ -1073,7 +1074,7 @@ namespace HRIS_ePAccount.Controllers
             assignToModel();
             var message = "";
            
-            Excel.Application xlApp = new Excel.Application();
+           
 
             try
             {

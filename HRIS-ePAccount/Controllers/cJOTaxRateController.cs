@@ -54,6 +54,7 @@ namespace HRIS_ePAccount.Controllers
             um.id = (int)Session["id"];
             um.menu_name = Session["menu_name"].ToString();
             um.page_title = Session["page_title"].ToString();
+            um.user_id = Session["user_id"].ToString();
         }
         public ActionResult Index()
         {
@@ -272,6 +273,7 @@ namespace HRIS_ePAccount.Controllers
         //*************************************************************************
         //  BEGIN - JRV- 09/20/2018 - Retrieve back end data and load to GridView
         //*************************************************************************
+
         public ActionResult GetTaxRate(string par_payroll_year, string par_empl_id)
         {
             db_pacco.Database.CommandTimeout = int.MaxValue;
@@ -331,26 +333,32 @@ namespace HRIS_ePAccount.Controllers
 
                 // Single DB call for gross pay
                 var gp = db_pacco.sp_get_jo_grosspay_birclass(par_payroll_year, par_empl_id)
-                                 .FirstOrDefault();
+                 .FirstOrDefault();
                 decimal gross_vat = 0;
                 decimal? vat = GetEmployeeVatValue(par_empl_id);
-                if(vat == null)
+                decimal total_gross_pay = (decimal)(gp?.total_gross_pay ?? 0.00m);
+
+                if (vat == null)
                 {
-                    gross_vat = (decimal)gp.total_gross_pay;
+                    gross_vat = total_gross_pay;
                 }
                 else
                 {
-                    gross_vat = ((decimal)gp.total_gross_pay / (decimal)vat);
+                    gross_vat = total_gross_pay / (decimal)vat;
+                    if (gross_vat < 0)
+                    {
+                        gross_vat = 0.00m;
+                    }
                 }
 
-                    db_pacco.payrollemployee_tax_hdr_tbl.Add(new payrollemployee_tax_hdr_tbl
+                db_pacco.payrollemployee_tax_hdr_tbl.Add(new payrollemployee_tax_hdr_tbl
                     {
                         empl_id = data.empl_id,
                         effective_date = datetimenow,
                         bir_class = data.bir_class,
                         with_sworn = isCheckBool(data.with_sworn.ToString()),
                         fixed_rate = isCheckBool(data.fixed_rate.ToString()),
-                        total_gross_pay = gp.total_gross_pay,
+                        total_gross_pay = total_gross_pay,
                         dedct_status = isCheckBool(data.dedct_status.ToString()),
                         rcrd_status = "N",
                         user_id_created_by = user_id,
@@ -639,6 +647,140 @@ namespace HRIS_ePAccount.Controllers
         {
             Session["PreviousValuesonPage_cJOTaxNotInDetails"] = par_year + "," + par_empl_id;
             return Json("success", JsonRequestBehavior.AllowGet);
+        }
+
+        //*********************************************************************//
+        // Description : Returns the count of unmatched payroll registry rows
+        //               for the given payroll_year. Used to show a badge on
+        //               the "Refresh Registry" button.
+        //*********************************************************************//
+        [HttpPost]
+        public ActionResult GetUnmatchedPayrollRegistryCount(string par_payroll_year)
+        {
+            try
+            {
+                int unmatched_count = 0;
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd  = new SqlCommand("dbo.sp_get_unmatched_payrollregistryaccounting", conn))
+                {
+                    cmd.CommandType    = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = 0;
+                    cmd.Parameters.Add("@p_payroll_year", SqlDbType.VarChar).Value = par_payroll_year ?? "";
+
+                    conn.Open();
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            unmatched_count++;
+                        }
+                    }
+                }
+
+                return JSON(new { message = "success", unmatched_count, payroll_year = par_payroll_year },
+                            JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { message = "error", error = ex.Message },
+                            JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        //*********************************************************************//
+        // Description : Retrieve payroll registry rows that are NOT in
+        //               payrollemployee_tax_dtl_tbl for a given JO employee.
+        //               Used by the inline modal in the JO Tax Rate page.
+        //*********************************************************************//
+        [HttpPost]
+        public ActionResult GetNotInTaxDetailsList(string par_empl_id, string par_payroll_year)
+        {
+            try
+            {
+                const string sql = @"
+                    SELECT
+                        A.voucher_nbr,
+                        A.empl_id,
+                        A.employment_type,
+                        A.payroll_registry_nbr,
+                        A.payrolltemplate_code,
+                        A.payroll_month,
+                        A.payroll_year,
+                        A.period_from,
+                        A.period_to,
+                        A.posted_date,
+                        A.gross_pay,
+                        A.pera_amt,
+                        A.lowp_amount_pera,
+                        A.lates_amount_pera,
+                        A.wages_amt,
+                        A.net_pay,
+                        A.lowp_amount,
+                        A.lates_amount,
+                        A.cash_gift_amt,
+                        A.gsis_ps,
+                        A.phic_ps,
+                        A.hdmf_ps,
+                        A.hazard_pay,
+                        A.subsistence_pay,
+                        A.laundry_pay,
+                        A.wtax,
+                        A.wtax_2perc,
+                        A.wtax_3perc,
+                        A.wtax_5perc,
+                        A.wtax_8perc,
+                        A.wtax_10perc,
+                        A.wtax_15perc,
+                        A.other_premium3,
+                        A.posted_dttm,
+                        A.payroll_registry_descr,
+                        A.payrolltemplate_descr,
+                        A.bir_tax
+                    FROM temptbl_payrollregistry_info3_HRIS_ACT A
+                    LEFT JOIN payrollemployee_tax_dtl_tbl B
+                        ON  B.voucher_nbr           = A.voucher_nbr
+                        AND B.empl_id               = A.empl_id
+                        AND B.payrolltemplate_code  = A.payrolltemplate_code
+                        AND B.period_from           = A.period_from
+                        AND B.period_to             = A.period_to
+                    WHERE A.payrolltemplate_code IN ('010','011','009','061','062','801','804','805','950','970')
+                      AND A.payroll_year       = @payroll_year
+                      AND B.effective_date IS NULL
+                      AND A.employment_type    = 'JO'
+                      AND A.empl_id            = @empl_id;";
+
+                var list = new List<Dictionary<string, object>>();
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd  = new SqlCommand(sql, conn))
+                {
+                    cmd.CommandType    = CommandType.Text;
+                    cmd.CommandTimeout = 0;
+                    cmd.Parameters.Add("@empl_id",      SqlDbType.VarChar).Value = par_empl_id ?? "";
+                    cmd.Parameters.Add("@payroll_year", SqlDbType.VarChar).Value = par_payroll_year ?? "";
+
+                    conn.Open();
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            var row = new Dictionary<string, object>();
+                            for (int i = 0; i < rdr.FieldCount; i++)
+                                row[rdr.GetName(i)] = rdr.IsDBNull(i) ? null : rdr.GetValue(i);
+                            list.Add(row);
+                        }
+                    }
+                }
+
+                return JSON(new { message = "success", data = list, empl_id = par_empl_id, payroll_year = par_payroll_year },
+                            JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { message = "error", error = ex.Message },
+                            JsonRequestBehavior.AllowGet);
+            }
         }
 
         //*********************************************************************//
@@ -1002,58 +1144,72 @@ namespace HRIS_ePAccount.Controllers
             }
         }
 
+        public vat_empl_tbl_objmodel GetKatestVatEmployee(string empl_id)
+        {
+            var sql = @"
+                       SELECT TOP 1 empl_id, effective_date, vat_value, status, created_by, created_dttm
+                       FROM vat_empl_tbl
+                       WHERE empl_id = @p0";
+            return db_pacco.Database.SqlQuery<vat_empl_tbl_objmodel>(sql, empl_id).FirstOrDefault();
+        }
+
         public ActionResult SaveVATEmployee(string empl_id,
-                                    string effective_date,
                                     decimal vat_value,
                                     bool status)
         {
             try
             {
+                var effective_date = DateTime.Now; 
 
-                DateTime dt;
-                if (!DateTime.TryParse(effective_date, out dt))
+                var user_id = Session["user_id"].ToString();
+                var existing = GetKatestVatEmployee(empl_id);
+                if (existing != null)
                 {
-                    return Json(new { success = false, message = "Invalid date format." });
+                    if (vat_value == existing.vat_value && status == existing.status )
+                    {
+                        throw new Exception("No changes detected. VAT record already exists with the same values.");
+                    }
                 }
 
-                string dateOnly = dt.ToString("yyyy-MM-dd");
                 if (string.IsNullOrWhiteSpace(empl_id))
                 {
                     return Json(new { success = false, message = "Employee ID is required." });
                 }
 
-                if (string.IsNullOrWhiteSpace(effective_date))
-                {
-                    return Json(new { success = false, message = "Effective date is required." });
-                }
+                
 
                 using (SqlConnection conn = new SqlConnection(constring))
                 {
                     conn.Open();
 
                     string query = @"
-                INSERT INTO dbo.vat_empl_tbl
-                (
-                    empl_id,
-                    effective_date,
-                    vat_value,
-                    status
-                )
-                VALUES
-                (
-                    @empl_id,
-                    @effective_date,
-                    @vat_value,
-                    @status
-                )";
+                    INSERT INTO dbo.vat_empl_tbl
+                    (
+                        empl_id,
+                        effective_date,
+                        vat_value,
+                        status,
+                        created_by,
+                        created_dttm
+                    )
+                    VALUES
+                    (
+                        @empl_id,
+                        @effective_date,
+                        @vat_value,
+                        @status,
+                        @created_by,
+                        @created_dttm
+                    )";
 
                     using (SqlCommand cmd = new SqlCommand(query, conn))
                     {
                         cmd.Parameters.AddWithValue("@empl_id", empl_id.Trim());
-                        cmd.Parameters.AddWithValue("@effective_date", dateOnly.Trim());
+                        cmd.Parameters.AddWithValue("@effective_date",effective_date);
                         cmd.Parameters.AddWithValue("@vat_value", vat_value);
                         cmd.Parameters.AddWithValue("@status", status);
-
+                        cmd.Parameters.AddWithValue("@created_by", user_id);
+                        cmd.Parameters.AddWithValue("@created_dttm", effective_date);
                         cmd.ExecuteNonQuery();
                     }
                 }
@@ -1434,6 +1590,7 @@ namespace HRIS_ePAccount.Controllers
                                     latest_error_msg = reader["latest_error_msg"]
                                 });
                             }
+
                         }
                     }
 
@@ -1594,6 +1751,8 @@ namespace HRIS_ePAccount.Controllers
                 return Json(new { success = false, message = msg }, JsonRequestBehavior.AllowGet);
             }
         }
+
+       
 
         public ActionResult SaveJoTaxJobParamsList(string payroll_year, List<JOGenerateList> datalist)
         {
@@ -1940,7 +2099,286 @@ namespace HRIS_ePAccount.Controllers
             return list;
         }
 
-        
+        [HttpPost]
+        public ActionResult StartRefresh(string payrollYear,string src)
+        {
+            var userId = Session["user_id"].ToString();
+
+            if (string.IsNullOrWhiteSpace(payrollYear) || payrollYear.Length != 4)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "Invalid payroll year."
+                });
+            }
+
+            try
+            {
+                // 1a. Pre-check: is a refresh already running for this year?
+                var status = CheckRefreshStatus(payrollYear);
+                if (status.IsRunning)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        is_running = true,
+                        result_msg = status.StatusMsg
+                    });
+                }
+
+             
+
+                // 1b. Set the param row (single-row pattern)
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand(@"
+                    DELETE FROM dbo.payrollregistry_refresh_job_params where src = @src;
+                    INSERT INTO dbo.payrollregistry_refresh_job_params
+                        (payroll_year, requested_by, requested_at,src)
+                    VALUES (@year, @user, SYSDATETIME(),@src);", conn))
+                {
+                    cmd.CommandTimeout = 30;
+                    cmd.Parameters.AddWithValue("@year", payrollYear);
+                    cmd.Parameters.AddWithValue("@user",
+                        string.IsNullOrWhiteSpace(userId) ? "WebUser" : userId);
+                    cmd.Parameters.AddWithValue("@src", src);
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                // 1c. Fire SQL Agent job (returns immediately)
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("msdb.dbo.sp_start_job", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = 30;
+                    cmd.Parameters.AddWithValue("@job_name", "TAX_RefreshPayrollRegistry");
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    is_running = true,
+                    result_msg = "Refresh started for year " + payrollYear +
+                                 ". You may continue working; status will update shortly."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 14262)
+            {
+                // Job not found
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "SQL Agent job 'TAX_RefreshPayrollRegistry' does not exist on the server."
+                });
+            }
+            catch (SqlException ex) when (ex.Number == 22022)
+            {
+                // Job already running on the agent side
+                return Json(new
+                {
+                    success = false,
+                    is_running = true,
+                    result_msg = "A refresh is already running. Please wait for it to finish."
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "ERROR: " + ex.Message
+                });
+            }
+        }
+
+        // ============================================================
+        // 2. CHECK STATUS (front-end polls this)
+        // ============================================================
+        [HttpGet]
+        public ActionResult GetRefreshStatus(string payrollYear)
+        {
+            if (string.IsNullOrWhiteSpace(payrollYear))
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "Invalid payroll year."
+                }, JsonRequestBehavior.AllowGet);
+            }
+
+            try
+            {
+                var status = CheckRefreshStatus(payrollYear);
+
+                // If not running, fetch the latest result (success or error)
+                object lastResult = null;
+                if (!status.IsRunning)
+                {
+                    lastResult = GetLatestResult(payrollYear);
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    is_running = status.IsRunning,
+                    status_msg = status.StatusMsg,
+                    last_result = lastResult
+                }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    is_running = false,
+                    result_msg = "ERROR: " + ex.Message
+                }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        // ============================================================
+        // Helper: check applock status
+        // ============================================================
+        private RefreshStatus CheckRefreshStatus(string payrollYear)
+        {
+            using (var conn = new SqlConnection(constring))
+            using (var cmd = new SqlCommand(
+                "dbo.sp_check_payrollregistry_refresh_status", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.CommandTimeout = 30;
+                cmd.Parameters.AddWithValue("@p_payroll_year", payrollYear);
+
+                conn.Open();
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    if (rdr.Read())
+                    {
+                        return new RefreshStatus
+                        {
+                            IsRunning = Convert.ToBoolean(rdr["is_running"]),
+                            StatusMsg = rdr["status_msg"].ToString()
+                        };
+                    }
+                }
+            }
+
+            return new RefreshStatus { IsRunning = false, StatusMsg = "Unknown" };
+        }
+
+        // ============================================================
+        // Helper: latest result from success/error log
+        // ============================================================
+        private object GetLatestResult(string payrollYear)
+        {
+            const string sql = @"
+                SELECT TOP 1 * FROM (
+                    SELECT 
+                        'SUCCESS' AS outcome,
+                        batch_id,
+                        payroll_year,
+                        result_msg AS message,
+                        finished_at AS event_time
+                    FROM dbo.payrollregistry_refresh_success_tbl
+                    WHERE payroll_year = @year
+
+                    UNION ALL
+
+                    SELECT 
+                        'ERROR' AS outcome,
+                        batch_id,
+                        payroll_year,
+                        err_msg AS message,
+                        created_at AS event_time
+                    FROM dbo.payrollregistry_refresh_errors_tbl
+                    WHERE payroll_year = @year
+                ) X
+                ORDER BY event_time DESC;";
+
+            using (var conn = new SqlConnection(constring))
+            using (var cmd = new SqlCommand(sql, conn))
+            {
+                cmd.CommandTimeout = 30;
+                cmd.Parameters.AddWithValue("@year", payrollYear);
+                conn.Open();
+                using (var rdr = cmd.ExecuteReader())
+                {
+                    if (rdr.Read())
+                    {
+                        return new
+                        {
+                            outcome = rdr["outcome"].ToString(),
+                            batch_id = rdr["batch_id"].ToString(),
+                            payroll_year = rdr["payroll_year"].ToString(),
+                            message = rdr["message"].ToString(),
+                            event_time = Convert.ToDateTime(rdr["event_time"])
+                                            .ToString("yyyy-MM-dd HH:mm:ss")
+                        };
+                    }
+                }
+            }
+            return null;
+        }
+
+        private class RefreshStatus
+        {
+            public bool IsRunning { get; set; }
+            public string StatusMsg { get; set; }
+        }
+
+        // ============================================================
+        // GET: /cJOTaxRate/GetRefreshLog
+        // ============================================================
+        public ActionResult GetRefreshLog(string src)
+        {
+            try
+            {
+                var rows = new System.Collections.Generic.List<object>();
+
+                using (var conn = new SqlConnection(constring))
+                using (var cmd = new SqlCommand("dbo.sp_get_latest_payrollregistry_refresh_log", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.CommandTimeout = 30;
+                    cmd.Parameters.AddWithValue("@p_src", src);
+                    conn.Open();
+
+                    using (var rdr = cmd.ExecuteReader())
+                    {
+                        while (rdr.Read())
+                        {
+                            rows.Add(new
+                            {
+                                outcome          = rdr["outcome"].ToString(),
+                                id               = rdr["id"].ToString(),
+                                batch_id         = rdr["batch_id"].ToString(),
+                                payroll_year     = rdr["payroll_year"].ToString(),
+                                err_source       = rdr["err_source"] == DBNull.Value ? "" : rdr["err_source"].ToString(),
+                                message          = rdr["message"].ToString(),
+                                started_at       = rdr["started_at"] == DBNull.Value ? "" : Convert.ToDateTime(rdr["started_at"]).ToString("yyyy-MM-dd HH:mm:ss"),
+                                event_time       = rdr["event_time"] == DBNull.Value ? "" : Convert.ToDateTime(rdr["event_time"]).ToString("yyyy-MM-dd HH:mm:ss"),
+                                duration_seconds = rdr["duration_seconds"].ToString()
+                            });
+                        }
+                    }
+                }
+
+                return Json(new { success = true, data = rows }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, result_msg = ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+
     }
 
     
@@ -1950,6 +2388,16 @@ namespace HRIS_ePAccount.Controllers
         public string payroll_year   { get; set; }
         public string employment_type { get; set; }
         public bool   processed      { get; set; }
+    }
+
+    public class vat_empl_tbl_objmodel
+    {
+        public string empl_id { get; set; }
+        public DateTime effective_date { get; set; }
+        public decimal vat_value { get; set; }
+        public bool status { get; set; }
+        public string created_by { get; set; }
+        public DateTime created_dttm { get; set; }
     }
     public class TaxHeader
     {

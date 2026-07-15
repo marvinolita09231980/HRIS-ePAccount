@@ -1079,7 +1079,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
 
     function SaveRoute(dt)
     {
-        alert("test")
+        
         var nextroute = ""
         s.temp_date_front = $("#dttm").val().trim()
 
@@ -1103,15 +1103,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
             //nextroute = s.data_vl[0].rlsd_retd_2_route_ctrl_nbr
             nextroute = s.data_vl[0].vlt_code
         }
-        //Added by Joseph M. Tombo JR 10-21-2021
-        //$("button#rlsd").prop('disabled', true);
-        //$("button#rcvd").prop('disabled', true);
-        //$("button#retd").prop('disabled', true);
-        console.log(dt)
-        console.log(s.data_vl)
-        console.log(s.doc_nbr_show)
-
-        return;
+       
         h.post("../cPayDocTrk/sp_document_tracking_nbrs_tbl_update", { det: s.data_vl[0], dt: dt, doc_nbr_show: s.doc_nbr_show }).then(function (d)
         {
             if (d.data.message == "success")
