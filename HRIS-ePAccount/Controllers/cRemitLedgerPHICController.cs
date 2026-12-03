@@ -87,14 +87,14 @@ namespace HRIS_ePAccount.Controllers
         //*********************************************************************//
         public ActionResult InitializeData(String ltr)
         {
-
+            string excelExportServer = System.Configuration.ConfigurationManager.AppSettings["ExcelExportServerIP"];
             db_pacco.Database.CommandTimeout = int.MaxValue;
             string[] prevValues = Session["PreviousValuesonPage_cRemitLedger"].ToString().Split(new char[] { ',' });
             var sp_remittance_dtl_phic_tbl_list = db_pacco.sp_remittance_ledger_info_PHIC(prevValues[7].ToString().Trim(), "", ltr,"","").ToList();
             var sp_departments_tbl_list = db_pacco.sp_departments_tbl_list("N").ToList();
             var remit_ctrl_nbr = prevValues[7].ToString().Trim();
             var rs = db_pacco.remittance_hdr_tbl.Where(a => a.remittance_ctrl_nbr == remit_ctrl_nbr).FirstOrDefault();
-            return JSON(new { prevValues, sp_remittance_dtl_phic_tbl_list, sp_departments_tbl_list, remittance_status = rs.remittance_status }, JsonRequestBehavior.AllowGet);
+            return JSON(new { prevValues, sp_remittance_dtl_phic_tbl_list, sp_departments_tbl_list, remittance_status = rs.remittance_status, excelExportServer}, JsonRequestBehavior.AllowGet);
         }
         //*********************************************************************//
         // Created By  : VJA - Created Date : 10/21/2019
@@ -1016,6 +1016,41 @@ namespace HRIS_ePAccount.Controllers
             }
             }
         }
+        public ActionResult ExtractToExcelCheck_PHP()
+        {
+            db_pacco.Database.CommandTimeout = int.MaxValue;
+            var message = "";
+            string[] prevValues = Session["PreviousValuesonPage_cRemitLedger"].ToString().Split(new char[] { ',' });
+            string rmtCtrlnbr = prevValues[7].Trim().ToString();
+            string rmtyear = prevValues[0].Trim().ToString();
+            string rmtmonth = prevValues[1].Trim().ToString();
+
+            var phic = db_pacco.sp_remittance_ledger_info_PHIC(rmtCtrlnbr, "", "", "", "").GroupBy(b => b.payroll_month).OrderBy(grouping => grouping.Max(m => m.payroll_month)).ToList();
+
+            int minimum_value = 10; //MINIMUM VALUE FOR LESS THAN 10 EMPLOYEES
+
+            try
+            { 
+                  if(phic.Count() > 0)
+                  {
+                      message = "success";
+                  }
+                  else
+                  {
+                     throw new Exception("No data extracted");
+                  }
+
+                  return JSON(new { message, phic }, JsonRequestBehavior.AllowGet);
+
+            }
+            catch (Exception ex)
+            {
+                message = ex.Message;
+                return JSON(new { message = message }, JsonRequestBehavior.AllowGet);
+            }
+            
+        }
+
 
         //To Merge with Jade
         public ActionResult ExtractToExcel()

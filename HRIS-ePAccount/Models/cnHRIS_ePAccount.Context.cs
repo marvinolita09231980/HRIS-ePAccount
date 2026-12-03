@@ -3469,31 +3469,6 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_OTHERS_Result>("sp_remittance_ledger_info_OTHERS", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_empl_idParameter, p_voucher_nbrParameter);
         }
     
-        public virtual ObjectResult<sp_remittance_ledger_info_PHIC_Result> sp_remittance_ledger_info_PHIC(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_empl_id, string p_voucher_nbr)
-        {
-            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
-                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
-                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
-    
-            var p_department_codeParameter = p_department_code != null ?
-                new ObjectParameter("p_department_code", p_department_code) :
-                new ObjectParameter("p_department_code", typeof(string));
-    
-            var p_letterParameter = p_letter != null ?
-                new ObjectParameter("p_letter", p_letter) :
-                new ObjectParameter("p_letter", typeof(string));
-    
-            var p_empl_idParameter = p_empl_id != null ?
-                new ObjectParameter("p_empl_id", p_empl_id) :
-                new ObjectParameter("p_empl_id", typeof(string));
-    
-            var p_voucher_nbrParameter = p_voucher_nbr != null ?
-                new ObjectParameter("p_voucher_nbr", p_voucher_nbr) :
-                new ObjectParameter("p_voucher_nbr", typeof(string));
-    
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_PHIC_Result>("sp_remittance_ledger_info_PHIC", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_empl_idParameter, p_voucher_nbrParameter);
-        }
-    
         public virtual ObjectResult<sp_remittance_ledger_info_PHIC_2_Result> sp_remittance_ledger_info_PHIC_2(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_empl_id, string p_voucher_nbr)
         {
             var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
@@ -4462,6 +4437,31 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("par_include_history", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_payrollemployee_tax_hdr_tbl_list_ne_Result>("sp_payrollemployee_tax_hdr_tbl_list_ne", par_payroll_yearParameter, par_department_codeParameter, par_include_historyParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_ledger_info_PHIC_Result> sp_remittance_ledger_info_PHIC(string par_remittance_ctrl_nbr, string par_department_code, string par_letter, string par_empl_id, string par_voucher_nbr)
+        {
+            var par_remittance_ctrl_nbrParameter = par_remittance_ctrl_nbr != null ?
+                new ObjectParameter("par_remittance_ctrl_nbr", par_remittance_ctrl_nbr) :
+                new ObjectParameter("par_remittance_ctrl_nbr", typeof(string));
+    
+            var par_department_codeParameter = par_department_code != null ?
+                new ObjectParameter("par_department_code", par_department_code) :
+                new ObjectParameter("par_department_code", typeof(string));
+    
+            var par_letterParameter = par_letter != null ?
+                new ObjectParameter("par_letter", par_letter) :
+                new ObjectParameter("par_letter", typeof(string));
+    
+            var par_empl_idParameter = par_empl_id != null ?
+                new ObjectParameter("par_empl_id", par_empl_id) :
+                new ObjectParameter("par_empl_id", typeof(string));
+    
+            var par_voucher_nbrParameter = par_voucher_nbr != null ?
+                new ObjectParameter("par_voucher_nbr", par_voucher_nbr) :
+                new ObjectParameter("par_voucher_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_PHIC_Result>("sp_remittance_ledger_info_PHIC", par_remittance_ctrl_nbrParameter, par_department_codeParameter, par_letterParameter, par_empl_idParameter, par_voucher_nbrParameter);
         }
     }
 }
