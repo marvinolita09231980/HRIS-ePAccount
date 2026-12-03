@@ -1,5 +1,6 @@
 ﻿using HRIS_Common;
 using HRIS_eHRD.Common_Code;
+using HRIS_ePAccount.Filter;
 using HRIS_ePAccount.Models;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using System.Web.Mvc;
 
 namespace HRIS_ePAccount.Controllers
 {
+    [SessionExpire]
     public class cApplicationTokenController : Controller
     {
         applicationtoken at = new applicationtoken();

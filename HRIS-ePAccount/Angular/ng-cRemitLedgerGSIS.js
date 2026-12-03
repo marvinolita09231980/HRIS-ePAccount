@@ -97,11 +97,13 @@
                     },
                     {
                         "mData": "employee_name",
+                        "visible": false,
                         "mRender": function (data, type, full, row) {
-                            return "<span class='text-left btn-block'>" + data + "</span>"
+                            var name = (data !== undefined && data !== null) ? data.toString() : "";
+                            var first = name.length ? name.substring(0, 1) : "";
+                            return "<span class='text-left btn-block' style='display: none; border:none;'>" + first + "</span>";
                         }
                     },
-
                     {
                         "mData": "p_sif_gs",
                         "mRender": function (data, type, full, row) {
@@ -166,8 +168,9 @@
 
                     {
                         "mData": "payroll_month",
-                        "mRender": function (data, type, full, row) {
-                            return "<span class='text-center btn-block'>" + month[parseInt(data) - 1] + "</span>"
+                        "mRender": function (data) {
+                            var m = parseInt(data, 10);
+                            return "<span class='text-center btn-block'>" + (isNaN(m) ? "" : month[m - 1]) + "</span>";
                         }
                     },
                     {
@@ -193,13 +196,7 @@
                                 '</div></center>';
                         }
                     },
-                    {
-                        "mData": "employee_name",
-                        "visible": false,
-                        "mRender": function (data, type, full, row) {
-                            return "<span class='text-left btn-block' style='display: none; border:none;'>" + data.substring(0, 1) + "</span>"
-                        }
-                    }
+                   
 
 
                 ],
@@ -216,7 +213,7 @@
         s.GSIS_Rej_Data = par_data;
         s.RejTable = $('#rejected_grid').dataTable(
             {
-                data: s.GSIS_Table_Data,
+                data: s.GSIS_Rej_Data,
                 sDom: 'rt<"bottom"ip>',
                 "order": [[1, "asc"]],
                 pageLength: 10,
@@ -435,7 +432,7 @@
         })
     }
     s.Save_Details = function (fd) {
-    
+       
         $("#save").removeClass("fa fa-save");
         $("#save").addClass("fa fa-spinner fa-spin");
         
@@ -470,9 +467,11 @@
         else {
             require_warning(false, "cls_status", "ta_status", "require-field")
         }
-        var dt = getFormValue(s.employee_details)
 
-      
+
+        var dt = getFormValue("fd")
+
+        
        
         h.post("../cRemitLedgerGSIS/Save_Details", {
             data: dt
@@ -647,9 +646,15 @@
         
         var dt = s.GSIS_Table_Data[row_id]
         var tname = "GSISTable"
+
+        
+
         h.post("../cRemitLedgerGSIS/CheckData", { data: dt }).then(function (d) {
             if(d.data.message == "found")
-            {
+            { 
+                $("#detail_modal").modal("show")
+                s.modalTitle = "Edit Record"
+
                 s.edit_disable = true
                
                 s.isEdit = true
@@ -660,10 +665,9 @@
                     s.fd.remit_status = "V"
                 
                 }
-
                 
-                s.modalTitle = "Edit Record"
-                $("#detail_modal").modal("show")
+               
+               
             }
             else if (d.data.message == "not_found")
             {
@@ -742,7 +746,9 @@
             ,o_other_loan2				:"0.00"
             , p_other_loan3: fd.txtb_other_loan3
             ,u_other_loan3				:"0.00"
-            ,o_other_loan3				:"0.00"
+            , o_other_loan3: "0.00"
+            , gfaleducnl_ln: fd.txtb_gfaleducnl_ln
+            , mpl_lite_ln: fd.txtb_mpl_lite_ln
         }
         
         var tname = "GSISTable"
@@ -1064,7 +1070,7 @@
                 swal(d.data.message, { icon: "error" });
             }
         })
-
+     
     }
 
     //This function is called to extract GSIS remittance to excel format
@@ -1085,6 +1091,7 @@
                 if (response.data) {
                     h.post("../cRemitLedgerGSIS/ExtractToPhpExcel").then(function (d) {
                         var sp_remittance_GSIS_rep = d.data.sp_remittance_GSIS_rep_2
+                        console.log(sp_remittance_GSIS_rep)
                         h.post(excelExportServer + "/export", {
                             data: sp_remittance_GSIS_rep
                         }, { responseType: 'arraybuffer' }
@@ -1146,6 +1153,75 @@
         //        swal(d.data.message, { icon: "error" });
         //    }
         //})
+    }
+
+    s.ExctractToExcel_voucheronly = function () {
+        var rc = s.remittancetype_code
+        var employment_type = $("#employment_type_descr").val()
+        var remittance_year = $("#remittance_year").val()
+        var remittance_month_descr = $("#remittance_month_descr").val()
+
+        $("#extracting_data").modal("show");
+        h.post("../Menu/GetToken").then(function (d) {
+            var token = { token: d.data.token }
+            h.post(excelExportServer + "/api/remittance/verify-token", token, { responseType: 'arraybuffer' }
+
+            ).then(function (response) {
+
+                if (response.data) {
+                    h.post("../cRemitLedgerGSIS/ExtractToPhpExcel_voucheronly").then(function (d) {
+                        var sp_remittance_GSIS_rep = d.data.sp_remittance_GSIS_rep_2
+                        console.log(sp_remittance_GSIS_rep)
+                        h.post(excelExportServer + "/export", {
+                            data: sp_remittance_GSIS_rep
+                        }, { responseType: 'arraybuffer' }
+                        ).then(function (response2) {
+                            // Check the response data
+                            if (response2.data) {
+                                // Create a Blob from the response data
+                                const csvBlob = new Blob([response2.data], { type: 'text/csv;charset=utf-8;' });
+                                // Generate a URL for the Blob
+                                const downloadUrl = window.URL.createObjectURL(csvBlob);
+                                console.log(sp_remittance_GSIS_rep)
+                                // Create an anchor element and set its href attribute to the Blob URL
+                                const link = document.createElement('a');
+                                link.href = downloadUrl;
+
+                                // Set the download attribute with a dynamic filename
+                                //const name = new Date().toLocaleString().replace(/[/,\\:*?"<>|]/g, '_');
+                                const name = "GSIS Premiums-" + remittance_year + "-" + remittance_month_descr + "-" + employment_type + ".xlsx"
+                                link.setAttribute('download', name);
+                                console.log(link)
+                                // Append the link to the document body and click it to initiate the download
+                                document.body.appendChild(link);
+                                link.click();
+
+                                // Clean up by removing the link element and revoking the Blob URL
+                                document.body.removeChild(link);
+                                window.URL.revokeObjectURL(downloadUrl);
+                                $("#extracting_data").modal("hide");
+                            } else {
+                                console.error('The response data is empty or undefined.');
+                                $("#extracting_data").modal("hide");
+                            }
+                        }).catch(function (error) {
+                            console.error('There was a problem with the POST request:', error);
+                            $("#extracting_data").modal("hide");
+                        });
+
+                    })
+                }
+
+            }).catch(function (error, response) {
+                swal("Token expired! please generate new token.", { icon: "error" })
+                console.error('Token expired! please generate new token :', error);
+                $("#extracting_data").modal("hide");
+            });
+
+
+        })
+
+
     }
     
    
@@ -2034,6 +2110,7 @@
         s.fd.txtb_help = ""
         s.fd.remit_status = ""
         s.fd.txtb_month = ""
+        s.fd.txtb_gfaleducnl_ln = ""
         require_warning(false, "cls_voucher", "ta_voucher", "require-field")
         require_warning(false, "cls_employee", "ta_employee", "require-field")
         require_warning(false, "cls_override_ps", "ta_override_ps", "require-field")
@@ -2079,7 +2156,10 @@
         s.fd.txtb_help = ""
         s.fd.remit_status = ""
         s.fd.txtb_gfal = ""
-        s.fd.txtb_mpl  = ""
+        s.fd.txtb_mpl = ""
+        s.fd.txtb_gfaleducnl_ln = ""
+        $("#txtb_gfaleducnl_ln").val("0.00").trigger("input");
+        $("#txtb_mpl_lite_ln").val("0.00").trigger("input");
         require_warning(false, "cls_voucher", "ta_voucher", "require-field")
         require_warning(false, "cls_employee", "ta_employee", "require-field")
         require_warning(false, "cls_override_ps", "ta_override_ps", "require-field")
@@ -2089,7 +2169,7 @@
 
     function addValueToForm(f) 
     {
-
+        console.log(f)
         $("#txtb_ps_upload").prop('disabled', true)
         $("#txtb_gs_upload").prop('disabled', true)
         if (s.isEdit == true) 
@@ -2146,6 +2226,12 @@
         s.fd.txtb_other_loan2 = currency(f.p_other_loan2)
         s.fd.txtb_other_loan1 = currency(f.p_other_loan1)
         s.fd.txtb_other_loan3 = currency(f.p_other_loan3)
+        s.fd.txtb_gfaleducnl_ln = currency(f.gfaleducnl_ln)
+        s.fd.txtb_mpl_lite_ln = currency(f.mpl_lite_ln)
+        s.fd.txtb_gsel = currency(f.gsel)
+        s.fd.txtb_lrp = currency(f.lrp)
+        s.fd.txtb_ebike_ln = currency(f.ebike_ln)
+
 
 
         //if ((elEmpty(f.o_gsis_ps) || f.o_gsis_ps == 0) && (elEmpty(f.o_gsis_gs)|| f.o_gsis_ps == 0))
@@ -2160,63 +2246,123 @@
     }
 
 
-    function getFormValue(f) 
-    {
-        s.employee_name = f.employee_name
-        var data = 
-          {
-            remittance_ctrl_nbr: $("#remittance_ctrl_nbr").val()
-                   , empl_id                : f.empl_id
-                   , voucher_nbr            : f.voucher_nbr
-                   , p_gsis_gs              : f.p_gsis_gs
-                   , p_gsis_ps              : f.p_gsis_ps
-                   , p_sif_gs               : f.p_sif_gs
-                   , p_gsis_uoli            : f.p_gsis_uoli
-                   , p_gsis_uoli45          : f.p_gsis_uoli45
-                   , p_gsis_uoli50          : f.p_gsis_uoli50
-                   , p_gsis_uoli55          : f.p_gsis_uoli55
-                   , p_gsis_uoli60          : f.p_gsis_uoli60
-                   , p_gsis_uoli65          : f.p_gsis_uoli65
-                   , p_gsis_ehp             : f.p_gsis_ehp
-                   , p_gsis_hip             : f.p_gsis_hip
-                   , p_gsis_ceap            : f.p_gsis_ceap
-                   , p_gsis_addl_ins        : f.p_gsis_addl_ins
-                   , p_gsis_conso_ln        : f.p_gsis_conso_ln
-                   , p_gsis_policy_reg_ln   : f.p_gsis_policy_reg_ln
-                   , p_gsis_policy_opt_ln   : f.p_gsis_policy_opt_ln
-                   , p_gsis_uoli_ln         : f.p_gsis_uoli_ln
-                   , p_gsis_emergency_ln    : f.p_gsis_emergency_ln
-                   , p_gsis_ecard_ln        : f.p_gsis_ecard_ln
-                   , p_gsis_educ_asst_ln    : f.p_gsis_educ_asst_ln
-                   , p_gsis_real_state_ln   : f.p_gsis_real_state_ln
-                   , p_gsis_sos_ln          : f.p_gsis_sos_ln
-                   , p_gsis_help            : f.p_gsis_help
+    //function getFormValue(f) 
+    //{
+    //    s.employee_name = f.employee_name
+    //    var data = 
+    //      {
+    //                 remittance_ctrl_nbr: $("#remittance_ctrl_nbr").val()
+    //               , empl_id                : f.empl_id
+    //               , voucher_nbr            : f.voucher_nbr
+    //               , p_gsis_gs              : f.p_gsis_gs
+    //               , p_gsis_ps              : f.p_gsis_ps
+    //               , p_sif_gs               : f.p_sif_gs
+    //               , p_gsis_uoli            : f.p_gsis_uoli
+    //               , p_gsis_uoli45          : f.p_gsis_uoli45
+    //               , p_gsis_uoli50          : f.p_gsis_uoli50
+    //               , p_gsis_uoli55          : f.p_gsis_uoli55
+    //               , p_gsis_uoli60          : f.p_gsis_uoli60
+    //               , p_gsis_uoli65          : f.p_gsis_uoli65
+    //               , p_gsis_ehp             : f.p_gsis_ehp
+    //               , p_gsis_hip             : f.p_gsis_hip
+    //               , p_gsis_ceap            : f.p_gsis_ceap
+    //               , p_gsis_addl_ins        : f.p_gsis_addl_ins
+    //               , p_gsis_conso_ln        : f.p_gsis_conso_ln
+    //               , p_gsis_policy_reg_ln   : f.p_gsis_policy_reg_ln
+    //               , p_gsis_policy_opt_ln   : f.p_gsis_policy_opt_ln
+    //               , p_gsis_uoli_ln         : f.p_gsis_uoli_ln
+    //               , p_gsis_emergency_ln    : f.p_gsis_emergency_ln
+    //               , p_gsis_ecard_ln        : f.p_gsis_ecard_ln
+    //               , p_gsis_educ_asst_ln    : f.p_gsis_educ_asst_ln
+    //               , p_gsis_real_state_ln   : f.p_gsis_real_state_ln
+    //               , p_gsis_sos_ln          : f.p_gsis_sos_ln
+    //               , p_gsis_help            : f.p_gsis_help
 
-                    //,u_gsis_gs               : 0.00
-                    //,u_gsis_ps               : 0.00
-                    //,u_sif_gs                : 0.00
-                    //,u_gsis_uoli             : 0.00
-                    //,u_gsis_ehp              : 0.00
-                    //,u_gsis_hip              : 0.00
-                    //,u_gsis_ceap             : 0.00
-                    //,u_gsis_addl_ins         : 0.00
-                    //,u_gsis_conso_ln         : 0.00
-                    //,u_gsis_policy_reg_ln    : 0.00
-                    //,u_gsis_policy_opt_ln    : 0.00
-                    //,u_gsis_uoli_ln          : 0.00
-                    //,u_gsis_emergency_ln     : 0.00
-                    //,u_gsis_ecard_ln         : 0.00
-                    //,u_gsis_educ_asst_ln     : 0.00
-                    //,u_gsis_real_state_ln    : 0.00
-                    //,u_gsis_sos_ln           : 0.00
-                    //,u_gsis_help             : 0.00
+    //                ,u_gsis_gs               : 0.00
+    //                ,u_gsis_ps               : 0.00
+    //                ,u_sif_gs                : 0.00
+    //                ,u_gsis_uoli             : 0.00
+    //                ,u_gsis_ehp              : 0.00
+    //                ,u_gsis_hip              : 0.00
+    //                ,u_gsis_ceap             : 0.00
+    //                ,u_gsis_addl_ins         : 0.00
+    //                ,u_gsis_conso_ln         : 0.00
+    //                ,u_gsis_policy_reg_ln    : 0.00
+    //                ,u_gsis_policy_opt_ln    : 0.00
+    //                ,u_gsis_uoli_ln          : 0.00
+    //                ,u_gsis_emergency_ln     : 0.00
+    //                ,u_gsis_ecard_ln         : 0.00
+    //                ,u_gsis_educ_asst_ln     : 0.00
+    //                ,u_gsis_real_state_ln    : 0.00
+    //                ,u_gsis_sos_ln           : 0.00
+    //                ,u_gsis_help             : 0.00
 
-                   , o_gsis_gs              : toDecimalFormat(s.fd.txtb_GS_override)
-                   , o_gsis_ps              : toDecimalFormat(s.fd.txtb_PS_override)
-                   , remittance_status      : s.fd.remit_status
-        }
-        return data
+    //               , o_gsis_gs              : toDecimalFormat(s.fd.txtb_GS_override)
+    //               , o_gsis_ps              : toDecimalFormat(s.fd.txtb_PS_override)
+    //               , remittance_status      : s.fd.remit_status
+    //    }
+    //    return data
+    //}
+
+    function getFormValue(formId) {
+
+        var $form = $("#" + formId);
+
+        var data = {
+            remittance_ctrl_nbr: $form.find("#remittance_ctrl_nbr").val()
+            ,empl_id: $form.find("[ng-model='fd.txtb_empl_id']").val()
+            ,voucher_nbr: $form.find("[ng-model='fd.txtb_voucher_nbr']").val()
+            
+            ,p_gsis_gs: toDecimalFormat($form.find("#txtb_gs_amount").val())
+            ,p_gsis_ps: toDecimalFormat($form.find("#txtb_ps_amount").val())
+            ,p_sif_gs: toDecimalFormat($form.find("#txtb_sif_amt").val())
+            
+            ,p_gsis_uoli: toDecimalFormat($form.find("#txtb_ouli_amt").val())
+            ,p_gsis_ehp: toDecimalFormat($form.find("#txtb_ehp_amt").val())
+            ,p_gsis_hip: toDecimalFormat($form.find("#txtb_hip_amt").val())
+            ,p_gsis_ceap: toDecimalFormat($form.find("#txtb_ceap_amt").val())
+            ,p_gsis_addl_ins: toDecimalFormat($form.find("#txtb_addl_amt").val())
+            ,p_gsis_conso_ln: toDecimalFormat($form.find("#txtb_consol_amt").val())
+            ,p_gsis_policy_reg_ln: toDecimalFormat($form.find("#txtb_policy_amt").val())
+            ,p_gsis_policy_opt_ln: toDecimalFormat($form.find("#txtb_optional_amt").val())
+            
+            ,p_gsis_uoli_ln: toDecimalFormat($form.find("#txtb_ouli_loan").val())
+            ,p_gsis_emergency_ln: toDecimalFormat($form.find("#txtb_emergency_amt").val())
+            ,p_gsis_ecard_ln: toDecimalFormat($form.find("#txtb_ecard_amt").val())
+            ,p_gsis_educ_asst_ln: toDecimalFormat($form.find("#txtb_educ_amt").val())
+            ,p_gsis_real_state_ln: toDecimalFormat($form.find("#txtb_realstate_amt").val())
+            ,p_gsis_sos_ln: toDecimalFormat($form.find("#txtb_sos_amt").val())
+            ,p_gsis_help: toDecimalFormat($form.find("#txtb_help_amt").val())
+            
+            , u_gsis_gs: 0.00
+            , u_gsis_ps: 0.00
+            , u_sif_gs: 0.00
+            , u_gsis_uoli: 0.00
+            , u_gsis_ehp: 0.00
+            , u_gsis_hip: 0.00
+            , u_gsis_ceap: 0.00
+            , u_gsis_addl_ins: 0.00
+            , u_gsis_conso_ln: 0.00
+            , u_gsis_policy_reg_ln: 0.00
+            , u_gsis_policy_opt_ln: 0.00
+            , u_gsis_uoli_ln: 0.00
+            , u_gsis_emergency_ln: 0.00
+            , u_gsis_ecard_ln: 0.00
+            , u_gsis_educ_asst_ln: 0.00
+            , u_gsis_real_state_ln: 0.00
+            , u_gsis_sos_ln: 0.00
+            , u_gsis_help: 0.00
+            ,o_gsis_gs: toDecimalFormat($form.find("#gs_override").val())
+            ,o_gsis_ps: toDecimalFormat($form.find("#ps_override").val())
+            ,gfaleducnl_ln: toDecimalFormat($form.find("#txtb_gfaleducnl_ln").val())
+            ,mpl_lite_ln: toDecimalFormat($form.find("#txtb_mpl_lite_ln").val())
+            
+            ,remittance_status: $form.find("select[ng-model='fd.remit_status']").val()
+        };
+       
+        return data;
     }
+
 
     function toDecimalFormat(data)
     {
@@ -2549,6 +2695,8 @@
                     s.txtb_override_amount_ps = d.data.data.override_amount_ps
                     s.txtb_payroll_amount = d.data.data.payroll_amount
                     s.txtb_uploaded_amount = d.data.data.uploaded_amount
+                    s.txtb_gfaleducnl_ln = d.data.data.gfaleducnl_ln
+                    s.txtb_mpl_lite_ln = d.data.data.mpl_lite_ln
 
 
 
@@ -2584,6 +2732,8 @@
                         + toDecimalFormat(d.data.data.p_other_loan1)
                         + toDecimalFormat(d.data.data.p_other_loan2)
                         + toDecimalFormat(d.data.data.p_other_loan3)
+                        + toDecimalFormat(d.data.data.gfaleducnl_ln)
+                        + toDecimalFormat(d.data.data.mpl_lite_ln)
 
                     total_uploaded =
 

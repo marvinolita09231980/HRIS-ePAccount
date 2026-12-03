@@ -27,14 +27,15 @@
         h.post("../cApplicationToken/GenerateToken").then(function (d) {
             
             var data_token = d.data.token
-            console.log(data_token)
+            console.log(excelExportServer + "/api/remittance/add-token")
             
             h.post(excelExportServer + "/api/remittance/add-token", 
-               data_token
+                data_token
             , { responseType: 'arraybuffer' }
             ).then(function (response) {
                 // Check the response data
                 console.log(response.data)
+
                 if (response.data) {
                     
                     h.post("../cApplicationToken/SaveHRISToken", { token: data_token}).then(function (f) {

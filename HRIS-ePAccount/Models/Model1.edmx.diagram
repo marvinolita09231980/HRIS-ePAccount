@@ -10,6 +10,7 @@
         <EntityTypeShape EntityType="HRIS_PAYModel.usersprofile_tbl" Width="1.5" PointX="5.375" PointY="0.75" />
         <EntityTypeShape EntityType="HRIS_PAYModel.application_token_tbl" Width="1.5" PointX="0.75" PointY="5.75" />
         <EntityTypeShape EntityType="HRIS_PAYModel.empl_taxwithheld_tbl" Width="1.5" PointX="5.375" PointY="5.75" />
+        <EntityTypeShape EntityType="HRIS_PAYModel.payrollemployee_tax_phic_rece_tbl" Width="1.5" PointX="7.375" PointY="0.75" />
       </Diagram>
     </edmx:Diagrams>
   </edmx:Designer>

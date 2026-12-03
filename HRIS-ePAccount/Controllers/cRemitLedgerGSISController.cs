@@ -18,7 +18,7 @@ namespace HRIS_ePAccount.Controllers
     public class cRemitLedgerGSISController : Controller
     {
         
-        HRIS_PACCO_DEVEntities db_pacco = new HRIS_PACCO_DEVEntities();
+        HRIS_ACTEntities db_pacco = new HRIS_ACTEntities();
         public string url_name = "cRemitLedger";
         // GET: cRemitLedgerHDMF
         // GET: cRemitLedgerHDMF
@@ -190,10 +190,7 @@ namespace HRIS_ePAccount.Controllers
                 var dt1 = db_pacco.remittance_dtl_gsis_month_tbl.Where(a =>
                  a.remittance_ctrl_nbr == rcn &&
                  a.empl_id == empl_id &&
-                 a.voucher_nbr == vn
-                  &&
-                 a.payroll_month == payroll_month
-                 ).FirstOrDefault();
+                 a.voucher_nbr == vn).FirstOrDefault();
 
                 if (dt == null && dt1 == null)
                 {
@@ -226,6 +223,7 @@ namespace HRIS_ePAccount.Controllers
         }
 
         //check data if present in remittance_dtl_gsis_tbl
+       
         public ActionResult CheckData(sp_remittance_ledger_info_GSIS_Result data)
         {
             var rcn = data.remittance_ctrl_nbr;
@@ -233,34 +231,33 @@ namespace HRIS_ePAccount.Controllers
             var vn = data.voucher_nbr;
             var message = "";
             var message_overrides = "N";
+
             try
             {
-                var dt = db_pacco.remittance_dtl_gsis_tbl.Where(a =>
-                 a.remittance_ctrl_nbr == rcn &&
-                 a.empl_id == empl_id &&
-                 a.voucher_nbr == vn
-                     ).FirstOrDefault();
-
-                var dt1 = db_pacco.remittance_dtl_gsis_month_tbl.Where(a =>
-                a.remittance_ctrl_nbr == rcn &&
-                a.empl_id == empl_id &&
-                a.voucher_nbr == vn && 
-                a.payroll_month == data.payroll_month
-                    ).FirstOrDefault();
-
-                var dt2 = db_pacco.remittance_dtl_gsis_month_ovrd_tbl.Where(a =>
-                    //a.remittance_ctrl_nbr == rcn &&
+                // Check if any records exist in the three tables
+                var dtExists = db_pacco.remittance_dtl_gsis_tbl.Any(a =>
+                    a.remittance_ctrl_nbr == rcn &&
                     a.empl_id == empl_id &&
-                    a.voucher_nbr == vn &&
-                    a.payroll_month == data.payroll_month
-                  ).FirstOrDefault();
+                    a.voucher_nbr == vn);
 
-                if (dt2 != null)
+                var dt1Exists = db_pacco.remittance_dtl_gsis_month_tbl.Any(a =>
+                    a.remittance_ctrl_nbr == rcn &&
+                    a.empl_id == empl_id &&
+                    a.voucher_nbr == vn);
+
+                var dt2Exists = db_pacco.remittance_dtl_gsis_month_ovrd_tbl.Any(a =>
+                    a.remittance_ctrl_nbr == rcn &&
+                    a.empl_id == empl_id &&
+                    a.voucher_nbr == vn);
+
+                // Set message_overrides if dt2Exists is true
+                if (dt2Exists)
                 {
                     message_overrides = "Y";
                 }
 
-                if (dt == null && dt1 == null)
+                // Set message based on the existence of dt and dt1
+                if (!dtExists && !dt1Exists)
                 {
                     message = "not_found";
                 }
@@ -268,17 +265,16 @@ namespace HRIS_ePAccount.Controllers
                 {
                     message = "found";
                 }
-                return JSON(new { message, message_overrides }, JsonRequestBehavior.AllowGet);
+
+                return Json(new { message, message_overrides }, JsonRequestBehavior.AllowGet);
             }
             catch (DbEntityValidationException e)
             {
                 message = DbEntityValidationExceptionError(e);
-
-                return JSON(new { message }, JsonRequestBehavior.AllowGet);
+                return Json(new { message }, JsonRequestBehavior.AllowGet);
             }
-           
-            
         }
+
 
         //save employee remittance in remittance_dtl_gsis_tbl
         public ActionResult Save_Details(remittance_dtl_gsis_tbl data)
@@ -749,7 +745,28 @@ namespace HRIS_ePAccount.Controllers
             {
                 db_pacco.Database.CommandTimeout = int.MaxValue;
                 List<sp_remittance_GSIS_rep_2_Result> collection = new List<sp_remittance_GSIS_rep_2_Result>();
-                var sp_remittance_GSIS_rep_2 = db_pacco.sp_remittance_GSIS_rep_2(um.remittance_ctrl_nbr, um.remittance_year, um.remittance_month).GroupBy(b => b.due_month).OrderBy(grouping => grouping.Max(m => m.due_month)).ToList();
+                var sp_remittance_GSIS_rep_2 = db_pacco.sp_remittance_GSIS_rep_2(um.remittance_ctrl_nbr, um.remittance_year, um.remittance_month).GroupBy(b => b.due_month).ToList();
+
+                return JSON(new { message = message, sp_remittance_GSIS_rep_2 }, JsonRequestBehavior.AllowGet);
+
+            }
+            catch (DbEntityValidationException e)
+            {
+                message = DbEntityValidationExceptionError(e);
+
+                return JSON(new { message = message }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        public ActionResult ExtractToPhpExcel_voucheronly()
+        {
+            assignToModel();
+            var message = "";
+            try
+            {
+                db_pacco.Database.CommandTimeout = int.MaxValue;
+                List<sp_remittance_GSIS_rep_2_Result> collection = new List<sp_remittance_GSIS_rep_2_Result>();
+                var sp_remittance_GSIS_rep_2 = db_pacco.sp_remittance_GSIS_rep_voucher_only(um.remittance_ctrl_nbr, um.remittance_year, um.remittance_month).GroupBy(b => b.due_month).OrderBy(grouping => grouping.Max(m => m.due_month)).ToList();
 
                 return JSON(new { message = message, sp_remittance_GSIS_rep_2 }, JsonRequestBehavior.AllowGet);
 

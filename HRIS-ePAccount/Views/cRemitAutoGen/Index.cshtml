@@ -6,6 +6,237 @@
 @{
     ViewBag.Title = "Index";
 }
+<style>
+    .remit-status-notice {
+        display: flex;
+        align-items: flex-start;
+        margin: 18px 0;
+        padding: 18px 20px;
+        background: #ffffff;
+        border: 1px solid #dfe6e9;
+        border-left: 5px solid #1ab394;
+        border-radius: 8px;
+        box-shadow: 0 5px 18px rgba(47, 64, 80, 0.10);
+        color: #2f4050;
+    }
+
+    .remit-status-notice--blocked {
+        border-left-color: #f0ad4e;
+        background: linear-gradient(90deg, #fffaf0 0, #ffffff 42%);
+    }
+
+    .remit-status-notice--error {
+        border-left-color: #d9534f;
+        background: linear-gradient(90deg, #fff6f5 0, #ffffff 42%);
+    }
+
+    .remit-status-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        margin-right: 16px;
+        border-radius: 50%;
+        background: #e7f7f3;
+        color: #1ab394;
+        font-size: 20px;
+    }
+
+    .remit-status-notice--blocked .remit-status-icon {
+        background: #fff0d8;
+        color: #b87514;
+    }
+
+    .remit-status-notice--error .remit-status-icon {
+        background: #fbe9e7;
+        color: #d9534f;
+    }
+
+    .remit-status-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .remit-status-heading {
+        margin: 0 0 5px;
+        color: #2f4050;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .remit-status-count {
+        display: inline-block;
+        margin-left: 7px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: #f0ad4e;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        vertical-align: 2px;
+    }
+
+    .remit-status-message {
+        margin: 0;
+        color: #5f6b76;
+        line-height: 1.55;
+    }
+
+    .remit-status-steps {
+        display: flex;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        color: #52606d;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .remit-status-steps span {
+        margin: 0 18px 5px 0;
+    }
+
+    .remit-status-steps i {
+        margin-right: 5px;
+        color: #1ab394;
+    }
+
+    .remit-status-action {
+        flex: 0 0 auto;
+        margin: 3px 0 0 20px;
+        padding: 9px 16px;
+        border: 1px solid #169c81;
+        border-radius: 5px;
+        background: #1ab394;
+        color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 2px 6px rgba(26, 179, 148, 0.22);
+    }
+
+    .remit-status-action:hover,
+    .remit-status-action:focus {
+        background: #169c81;
+        border-color: #148a73;
+        color: #ffffff;
+    }
+
+    .remit-generate-action {
+        min-width: 225px;
+        border-color: #169c81;
+        background: #1ab394;
+        font-weight: 700;
+        letter-spacing: .25px;
+    }
+
+    .remit-generate-action:hover,
+    .remit-generate-action:focus {
+        border-color: #148a73;
+        background: #169c81;
+    }
+
+    .remit-generate-action.remit-generate-blocked,
+    .remit-generate-action.remit-generate-blocked:hover,
+    .remit-generate-action.remit-generate-blocked:focus {
+        border-color: #d99533;
+        background: #f0ad4e;
+        color: #ffffff;
+        cursor: help;
+    }
+
+    .remit-generation-alert {
+        border-top: 5px solid #1ab394;
+        border-radius: 10px !important;
+        box-shadow: 0 16px 44px rgba(47, 64, 80, 0.22) !important;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .remit-generation-alert .swal-title {
+        color: #2f4050;
+        font-size: 23px;
+    }
+
+    .remit-generation-alert .swal-text {
+        color: #5f6b76;
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    .remit-generation-alert .swal-footer {
+        text-align: center;
+    }
+
+    .remit-swal-primary {
+        border-radius: 5px !important;
+        background: #1ab394 !important;
+        font-weight: 700 !important;
+    }
+
+    .remit-swal-primary:hover {
+        background: #169c81 !important;
+    }
+
+    .remit-swal-secondary {
+        border-radius: 5px !important;
+        color: #52606d !important;
+        font-weight: 600 !important;
+    }
+
+    .remit-check-toast {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        z-index: 10002;
+        display: flex;
+        align-items: center;
+        min-width: 260px;
+        max-width: calc(100vw - 30px);
+        padding: 8px 12px;
+        border: 1px solid #b9d9f2;
+        border-radius: 5px;
+        background: #f4faff;
+        box-shadow: 0 4px 14px rgba(47, 64, 80, 0.18);
+        color: #337ab7;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+        transform: translateX(-50%);
+    }
+
+    .remit-check-toast.success {
+        border-color: #b8dfd4;
+        background: #f1faf7;
+        color: #169c81;
+    }
+
+    .remit-check-toast.error {
+        border-color: #efc4c1;
+        background: #fff5f4;
+        color: #c9302c;
+    }
+
+    .remit-check-toast-icon {
+        width: 18px;
+        margin-right: 7px;
+        text-align: center;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 767px) {
+        .remit-status-notice {
+            flex-wrap: wrap;
+        }
+
+        .remit-status-content {
+            width: calc(100% - 62px);
+        }
+
+        .remit-status-action {
+            width: 100%;
+            margin: 14px 0 0;
+        }
+    }
+</style>
 <script src="~/Angular/ng-cRemittanceAutoGen.js"></script>
 <div class="modal fade" id="modal_generating_remittance">
     <div class="modal-dialog text-center">
@@ -33,6 +264,229 @@
     </div>
 </div>
 <div class="row" style="padding:50px;" ng-app="ng_HRD_App" ng-controller="cRemitAutoGen_ctrlr">
+    <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+
+        
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+            <!-- Registry refresh — runs the REMITTANCE_RefreshPayrollRegistry
+                 SQL Agent job and shows live job-step status in the popover. -->
+            <div class='remit-check-toast'
+                 ng-show='unstageCheckNotification.visible'
+                 ng-class='unstageCheckNotification.status'
+                 role='status'
+                 aria-live='polite'
+                 aria-atomic='true'>
+                <span class='remit-check-toast-icon' ng-switch='unstageCheckNotification.status'>
+                    <i ng-switch-when='running' class='fa fa-spinner fa-spin' aria-hidden='true'></i>
+                    <i ng-switch-when='success' class='fa fa-check-circle' aria-hidden='true'></i>
+                    <i ng-switch-when='error' class='fa fa-exclamation-circle' aria-hidden='true'></i>
+                </span>
+                <span>{{unstageCheckNotification.message}}</span>
+            </div>
+            <div style="position:relative;">
+                <button class="btn btn-info"
+                        title="Refresh the permanent remittance payroll-registry staging tables. Click again while refreshing to re-show the progress panel."
+                        ng-click="btn_remittance_registry_refresh()">
+                    <i class="fa" ng-class="refreshRunning ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                    {{refreshRunning ? 'Refreshing...' : 'Refresh Registry' }} 
+                <span ng-show="unstage > 0"
+                      class="badge"
+                      style="background:#d9534f; color:#fff; font-weight:800; border-radius:999px; padding:2px 8px; margin-left:6px; font-size:12px;">
+                    {{unstage}}
+                </span>
+                </button>
+
+                <!-- Per-procedure status popover.
+                     Visibility is driven solely by `refreshPopoverOpen` so a
+                     transient empty status poll cannot collapse the popover
+                     while the SQL job is still working in the background. -->
+                <div ng-show="refreshPopoverOpen"
+                     style="position:absolute; top:100%; right:0; margin-top:6px; width:520px; max-width:95vw;
+                            border:1px solid #ddd; border-radius:6px; overflow:hidden;
+                            box-shadow:0 8px 24px rgba(0,0,0,0.18); z-index:1000; background:#fff;">
+                    <div style="background:linear-gradient(135deg,#2c3e50,#3498db); color:#fff; padding:8px 14px; font-weight:600; font-size:12px; letter-spacing:.4px; display:flex; align-items:center; justify-content:space-between;">
+                        <span><i class="fa fa-cogs" style="margin-right:7px;"></i>Registry Refresh Progress</span>
+                        <button type="button"
+                                ng-click="hideRefreshPopover()"
+                                title="Close (refresh keeps running in the background)"
+                                style="background:transparent; border:none; color:#fff; font-size:14px; line-height:1; padding:0 4px; cursor:pointer; opacity:.85;">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    <div style="padding:10px 14px;">
+                        <div ng-repeat="step in remitRefreshSteps"
+                             style="display:flex; align-items:center; padding:6px 0; border-bottom:1px solid #f1f1f1; font-size:12px;">
+                            <span style="width:22px; text-align:center;">
+                                <i ng-if="step.status === 'RUNNING'"
+                                   class="fa fa-spinner fa-spin" style="color:#3498db;"></i>
+                                <i ng-if="step.status === 'FINISHED'"
+                                   class="fa fa-check-circle" style="color:#27ae60;"></i>
+                                <i ng-if="step.status === 'FAILED'"
+                                   class="fa fa-times-circle" style="color:#c0392b;"></i>
+                            </span>
+                            <span style="margin-left:8px; font-family:monospace; font-size:11px; flex:1; word-break:break-all;">
+                                {{step.procedure_name}}
+                            </span>
+                            <span ng-if="step.status === 'RUNNING'"
+                                  style="font-size:10px; color:#3498db; font-weight:600;">PROCESSING</span>
+                            <span ng-if="step.status === 'FINISHED'"
+                                  style="font-size:10px; color:#27ae60; font-weight:600;">PROCESSED</span>
+                            <span ng-if="step.status === 'FAILED'"
+                                  style="font-size:10px; color:#c0392b; font-weight:600;" >ERROR</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Refresh Log Panel -->
+            <div style="position:relative;">
+                <button class="btn btn-default btn-sm"
+                        ng-click="toggleRefreshLog()"
+                        title="Payroll Registry Refresh Log"
+                        style="border-radius:4px; font-size:12px; position:relative; z-index:1001;">
+                   
+                    <i class="fa" ng-class="showRefreshLog ? 'fa-chevron-up' : 'fa-history'"></i>
+                    {{showRefreshLog ? 'Hide Log' : 'Refresh Log'}}
+                </button>
+                <div ng-show="showRefreshLog"
+                     style="position:absolute; top:100%; right:0; margin-top:4px; width:960px; max-width:95vw;
+                 border:1px solid #ddd; border-radius:6px; overflow:hidden;
+                 box-shadow:0 8px 24px rgba(0,0,0,0.18); z-index:1000; background:#fff;">
+                    <div style="background:linear-gradient(135deg,#2c3e50,#3498db); color:#fff; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+                        <span style="font-weight:600; font-size:13px; letter-spacing:.4px;">
+                            <i class="fa fa-history" style="margin-right:7px;"></i>Payroll Registry Refresh Log
+                        </span>
+                        <button class="btn btn-xs" ng-click="loadRefreshLog()"
+                                ng-disabled="refreshLogLoading"
+                                style="background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.3); border-radius:4px;">
+                            <i class="fa" ng-class="refreshLogLoading ? 'fa-spinner fa-spin' : 'fa-refresh'"></i>
+                        </button>
+                    </div>
+                    <div style="overflow-x:auto; max-height:320px; overflow-y:auto;">
+                        <table class="table table-bordered table-condensed" style="margin-bottom:0; font-size:12px; min-width:900px;">
+                            <thead>
+                                <tr style="background:#f0f4f8; color:#34495e; font-size:11px; text-transform:uppercase; letter-spacing:.5px;">
+                                    <th style="width:80px; text-align:center;">Outcome</th>
+                                    <th style="width:40px; text-align:center;">#</th>
+                                    <th style="width:145px;">Batch ID</th>
+                                    <th style="width:60px; text-align:center;">Year</th>
+                                    <th style="width:90px;">Error Source</th>
+                                    <th>Message</th>
+                                    <th style="width:140px;">Started At</th>
+                                    <th style="width:140px;">Finished At</th>
+                                    <th style="width:70px; text-align:center;">Duration (s)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr ng-if="refreshLogLoading">
+                                    <td colspan="9" class="text-center" style="padding:20px; color:#888;">
+                                        <i class="fa fa-spinner fa-spin"></i> Loading...
+                                    </td>
+                                </tr>
+                                <tr ng-if="!refreshLogLoading && refreshLogData.length === 0">
+                                    <td colspan="9" class="text-center" style="padding:20px; color:#aaa;">
+                                        <i class="fa fa-inbox"></i> No log records found.
+                                    </td>
+                                </tr>
+                                <tr ng-repeat="row in refreshLogData"
+                                    ng-class="row.outcome === 'ERROR' ? 'danger' : ''">
+                                    <td style="text-align:center; vertical-align:middle;">
+                                        <span ng-if="row.outcome === 'SUCCESS'"
+                                              style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#d4edda; color:#155724; letter-spacing:.3px;">
+                                            <i class="fa fa-check-circle"></i> SUCCESS
+                                        </span>
+                                        <span ng-if="row.outcome === 'ERROR'"
+                                              style="display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; background:#f8d7da; color:#721c24; letter-spacing:.3px;">
+                                            <i class="fa fa-times-circle"></i> ERROR
+                                        </span>
+                                    </td>
+                                    <td style="text-align:center; vertical-align:middle; color:#888;">{{row.id}}</td>
+                                    <td style="vertical-align:middle; font-family:monospace; font-size:11px;">{{row.batch_id}}</td>
+                                    <td style="text-align:center; vertical-align:middle;">{{row.payroll_year}}</td>
+                                    <td style="vertical-align:middle; color:#c0392b;">{{row.err_source || '—'}}</td>
+                                    <td style="vertical-align:middle;">{{row.message}}</td>
+                                    <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.started_at}}</td>
+                                    <td style="vertical-align:middle; font-size:11px; color:#555;">{{row.event_time}}</td>
+                                    <td style="text-align:center; vertical-align:middle; font-weight:600;">{{row.duration_seconds}}s</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- End Refresh Log Panel -->
+        </div>
+
+    </div>
+
+    <div class="remit-status-notice"
+         ng-if="unstage_check_pending"
+         role="status"
+         aria-live="polite">
+        <div class="remit-status-icon">
+            <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+        </div>
+        <div class="remit-status-content">
+            <h3 class="remit-status-heading">Verifying payroll registry</h3>
+            <p class="remit-status-message">
+                Checking whether all payroll records for {{ddl_remittance_year}} are ready for remittance generation.
+            </p>
+        </div>
+    </div>
+
+    <div class="remit-status-notice remit-status-notice--blocked"
+         ng-if="!unstage_check_pending && unstage !== null && unstage != 0"
+         role="alert"
+         aria-live="assertive">
+        <div class="remit-status-icon">
+            <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+        </div>
+        <div class="remit-status-content">
+            <h3 class="remit-status-heading">
+                Registry refresh required
+                <span class="remit-status-count">{{unstage | number}} unstaged</span>
+            </h3>
+            <p class="remit-status-message">
+                Remittance generation for <strong>{{ddl_remittance_year}}</strong> is temporarily blocked to protect ledger accuracy.
+                Refresh the payroll registry before continuing.
+            </p>
+            <div class="remit-status-steps" aria-label="Required steps">
+                <span><i class="fa fa-refresh" aria-hidden="true"></i>1. Refresh the registry</span>
+                <span><i class="fa fa-clock-o" aria-hidden="true"></i>2. Wait for completion</span>
+                <span><i class="fa fa-check-circle" aria-hidden="true"></i>3. Generate remittance</span>
+            </div>
+        </div>
+        <button type="button"
+                class="btn remit-status-action"
+                ng-click="btn_remittance_registry_refresh()"
+                ng-disabled="refreshRunning">
+            <i class="fa" ng-class="refreshRunning ? 'fa-spinner fa-spin' : 'fa-refresh'" aria-hidden="true"></i>
+            {{refreshRunning ? 'Refreshing Registry...' : 'Refresh Registry Now'}}
+        </button>
+    </div>
+
+    <div class="remit-status-notice remit-status-notice--error"
+         ng-if="!unstage_check_pending && unstage === null"
+         role="alert"
+         aria-live="assertive">
+        <div class="remit-status-icon">
+            <i class="fa fa-shield" aria-hidden="true"></i>
+        </div>
+        <div class="remit-status-content">
+            <h3 class="remit-status-heading">Registry status could not be verified</h3>
+            <p class="remit-status-message">
+                Remittance generation remains unavailable until the payroll registry status is confirmed.
+            </p>
+        </div>
+        <button type="button"
+                class="btn remit-status-action"
+                ng-click="check_hrpayroll_notin_staging(ddl_remittance_year)">
+            <i class="fa fa-repeat" aria-hidden="true"></i>
+            Retry Status Check
+        </button>
+    </div>
+
     <div class="col-lg-12" style="padding:5% 5% 5% 5%;border: 1px solid gray;border-radius:10px;background-color:lightgray;">
         <div class="ibox float-e-margins">
             <div class="ibox-title" style="background-color:#507CD1;color:white;">
@@ -47,7 +501,7 @@
                     <div class="col-lg-6">
                         <span style="float:left;padding-top:7px;">REMITTANCE YEAR:</span>
                         <div style="width:70%;float:right;">
-                            <select class="form-control" id="ddl_remittance_year" ng-model="ddl_remittance_year">
+                            <select class="form-control" id="ddl_remittance_year" ng-model="ddl_remittance_year" ng-change="check_hrpayroll_notin_staging(ddl_remittance_year)">
                                 <option ng-repeat="yr in year" value="{{yr.year}}">{{yr.year}}</option>
                             </select>
                             <label id="lbl_ddl_remittance_year_req" class="lbl_required"></label>
@@ -81,7 +535,9 @@
                         <div style="width:85.5%;float:right;">
                             <select class="form-control" id="ddl_employment_type" ng-model="ddl_employment_type" ng-change="SelectedEmploymentType_Change(ddl_employment_type)">
                                 <option value="">--Select Here--</option>
-                                <option ng-repeat="empl_type in employment_type_data" value="{{empl_type.employment_type}}">{{empl_type.employmenttype_description}}</option>
+                                <option ng-repeat="empl_type in employment_type_data" ng-if="empl_type.employment_type != 'PS'" value="{{empl_type.employment_type}}">{{empl_type.employmenttype_description}}</option>
+                                <option value="PR">PHIC Share Regular</option>
+                                <option value="PC">PHIC Share Casual</option>
                             </select>
                             <label id="lbl_ddl_employment_type_req" class="lbl_required"></label>
                         </div>
@@ -118,7 +574,16 @@
             <div class="ibox-footer">
                 <div class="row">
                     <div class="col-lg-12 text-right">
-                        <button class="btn btn-primary" id="btn_generate_remittance" ng-click="btn_generate_remittance_click()">GENERATE REMITTANCE</button>
+                        <button class="btn btn-primary remit-generate-action"
+                                id="btn_generate_remittance"
+                                ng-click="btn_generate_remittance_click()"
+                                ng-disabled="unstage_check_pending || unstage === null"
+                                ng-class="{'remit-generate-blocked': unstage != 0}"
+                                ng-attr-aria-disabled="{{unstage != 0}}"
+                                title="{{unstage != 0 ? 'Generation is blocked. Click for refresh guidance.' : 'Generate remittance'}}">
+                            <i class="fa" ng-class="unstage != 0 ? 'fa-lock' : 'fa-cogs'" aria-hidden="true"></i>
+                            {{unstage != 0 ? 'GENERATION BLOCKED' : 'GENERATE REMITTANCE'}}
+                        </button>
                     </div>
                 </div>
                 <div class="row">

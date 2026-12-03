@@ -15,10 +15,10 @@ namespace HRIS_ePAccount.Models
     using System.Data.Entity.Core.Objects;
     using System.Linq;
     
-    public partial class HRIS_PACCO_DEVEntities : DbContext
+    public partial class HRIS_ACTEntities : DbContext
     {
-        public HRIS_PACCO_DEVEntities()
-            : base("name=HRIS_PACCO_DEVEntities")
+        public HRIS_ACTEntities()
+            : base("name=HRIS_ACTEntities")
         {
         }
     
@@ -52,8 +52,6 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<idoc_trk_tbl> idoc_trk_tbl { get; set; }
         public virtual DbSet<jo_tax_tbl> jo_tax_tbl { get; set; }
         public virtual DbSet<obr_tracking_tbl> obr_tracking_tbl { get; set; }
-        public virtual DbSet<payrollemployee_tax_dtl_tbl> payrollemployee_tax_dtl_tbl { get; set; }
-        public virtual DbSet<payrollemployee_tax_hdr_tbl> payrollemployee_tax_hdr_tbl { get; set; }
         public virtual DbSet<payrollemployee_tax_hdr_tbl_backup> payrollemployee_tax_hdr_tbl_backup { get; set; }
         public virtual DbSet<payrollregistry_dtl_unpost_tbl> payrollregistry_dtl_unpost_tbl { get; set; }
         public virtual DbSet<payrollregistryaccounting_hdr_ret_tbl> payrollregistryaccounting_hdr_ret_tbl { get; set; }
@@ -65,8 +63,7 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<remittance_dtl_float_tbl> remittance_dtl_float_tbl { get; set; }
         public virtual DbSet<remittance_dtl_gsis_flt_tbl> remittance_dtl_gsis_flt_tbl { get; set; }
         public virtual DbSet<remittance_dtl_gsis_month_ovrd_tbl> remittance_dtl_gsis_month_ovrd_tbl { get; set; }
-        public virtual DbSet<remittance_dtl_gsis_month_tbl> remittance_dtl_gsis_month_tbl { get; set; }
-        public virtual DbSet<remittance_dtl_gsis_tbl> remittance_dtl_gsis_tbl { get; set; }
+        public virtual DbSet<remittance_dtl_gsis_tbl_temp> remittance_dtl_gsis_tbl_temp { get; set; }
         public virtual DbSet<remittance_dtl_hdmf_flt_tbl> remittance_dtl_hdmf_flt_tbl { get; set; }
         public virtual DbSet<remittance_dtl_hdmf_month_tbl> remittance_dtl_hdmf_month_tbl { get; set; }
         public virtual DbSet<remittance_dtl_hdmf_tbl> remittance_dtl_hdmf_tbl { get; set; }
@@ -74,6 +71,7 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<remittance_dtl_lbp_month_tbl> remittance_dtl_lbp_month_tbl { get; set; }
         public virtual DbSet<remittance_dtl_others_month_tbl> remittance_dtl_others_month_tbl { get; set; }
         public virtual DbSet<remittance_dtl_others_tbl> remittance_dtl_others_tbl { get; set; }
+        public virtual DbSet<remittance_dtl_others_tbl_TEMP> remittance_dtl_others_tbl_TEMP { get; set; }
         public virtual DbSet<remittance_dtl_phic_month_tbl> remittance_dtl_phic_month_tbl { get; set; }
         public virtual DbSet<remittance_dtl_phic_tbl> remittance_dtl_phic_tbl { get; set; }
         public virtual DbSet<remittance_dtl_sss_month_tbl> remittance_dtl_sss_month_tbl { get; set; }
@@ -84,8 +82,8 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<remittancetype_tbl> remittancetype_tbl { get; set; }
         public virtual DbSet<sysdiagram> sysdiagrams { get; set; }
         public virtual DbSet<tax_tbl> tax_tbl { get; set; }
-        public virtual DbSet<taxrate_percentage_tbl> taxrate_percentage_tbl { get; set; }
-        public virtual DbSet<remittance_hdr_tbl> remittance_hdr_tbl { get; set; }
+        public virtual DbSet<AnnualizedEmployeeTax> AnnualizedEmployeeTaxes { get; set; }
+        public virtual DbSet<AnnualTaxResult> AnnualTaxResults { get; set; }
         public virtual DbSet<idoc_trk_tbl_ret_chk> idoc_trk_tbl_ret_chk { get; set; }
         public virtual DbSet<vw_accountclass_tbl> vw_accountclass_tbl { get; set; }
         public virtual DbSet<vw_annualtax_dtl_tbl> vw_annualtax_dtl_tbl { get; set; }
@@ -118,6 +116,7 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<vw_payrollemployee_tax_tbl_ACT> vw_payrollemployee_tax_tbl_ACT { get; set; }
         public virtual DbSet<vw_payrollemployeegroupings_HRIS_ACT> vw_payrollemployeegroupings_HRIS_ACT { get; set; }
         public virtual DbSet<vw_payrollemployeemaster_info_HRIS_ACT> vw_payrollemployeemaster_info_HRIS_ACT { get; set; }
+        public virtual DbSet<vw_payrollemployeemaster_latest_asg_tbl> vw_payrollemployeemaster_latest_asg_tbl { get; set; }
         public virtual DbSet<vw_payrollemployeemaster_tbl_ref_list_all> vw_payrollemployeemaster_tbl_ref_list_all { get; set; }
         public virtual DbSet<vw_payrollregistry_info_HRIS_ACT> vw_payrollregistry_info_HRIS_ACT { get; set; }
         public virtual DbSet<vw_payrollregistry_info_HRIS_ACT_18> vw_payrollregistry_info_HRIS_ACT_18 { get; set; }
@@ -145,6 +144,7 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<vw_personnelnames_tbl2_HRIS_ACT> vw_personnelnames_tbl2_HRIS_ACT { get; set; }
         public virtual DbSet<vw_phic_share_empl_tbl_ACT> vw_phic_share_empl_tbl_ACT { get; set; }
         public virtual DbSet<vw_phic_share_empl_tbl_rc> vw_phic_share_empl_tbl_rc { get; set; }
+        public virtual DbSet<vw_phic_share_rece_tbl_ACT> vw_phic_share_rece_tbl_ACT { get; set; }
         public virtual DbSet<vw_positions_tbl> vw_positions_tbl { get; set; }
         public virtual DbSet<vw_rata_rate_sked_tbl_list2> vw_rata_rate_sked_tbl_list2 { get; set; }
         public virtual DbSet<vw_remittance_CNA> vw_remittance_CNA { get; set; }
@@ -183,18 +183,30 @@ namespace HRIS_ePAccount.Models
         public virtual DbSet<vw_remittancetype_tbl2> vw_remittancetype_tbl2 { get; set; }
         public virtual DbSet<vw_sections_tbl_list> vw_sections_tbl_list { get; set; }
         public virtual DbSet<vw_subdepartments_tbl_list> vw_subdepartments_tbl_list { get; set; }
+        public virtual DbSet<jo_tax_generation_queue_tbl> jo_tax_generation_queue_tbl { get; set; }
+        public virtual DbSet<payroll_not_in_annual_dtl> payroll_not_in_annual_dtl { get; set; }
+        public virtual DbSet<error_generate_payroll_not_in_annual_tbl> error_generate_payroll_not_in_annual_tbl { get; set; }
+        public virtual DbSet<generate_tax_empl_dtl_success_tbl> generate_tax_empl_dtl_success_tbl { get; set; }
+        public virtual DbSet<generate_tax_empl_hdr_success_tbl> generate_tax_empl_hdr_success_tbl { get; set; }
+        public virtual DbSet<generate_tax_errors_tbl> generate_tax_errors_tbl { get; set; }
+        public virtual DbSet<payrollemployee_tax_hdr_tbl> payrollemployee_tax_hdr_tbl { get; set; }
+        public virtual DbSet<taxrate_percentage_tbl> taxrate_percentage_tbl { get; set; }
+        public virtual DbSet<payrollemployee_tax_dtl_tbl> payrollemployee_tax_dtl_tbl { get; set; }
+        public virtual DbSet<remittance_hdr_tbl> remittance_hdr_tbl { get; set; }
+        public virtual DbSet<remittance_dtl_gsis_month_tbl> remittance_dtl_gsis_month_tbl { get; set; }
+        public virtual DbSet<remittance_dtl_gsis_tbl> remittance_dtl_gsis_tbl { get; set; }
     
-        [DbFunction("HRIS_PACCO_DEVEntities", "func_get_personnel_names")]
+        [DbFunction("HRIS_ACTEntities", "func_get_personnel_names")]
         public virtual IQueryable<func_get_personnel_names_Result> func_get_personnel_names(Nullable<System.DateTime> par_period_to)
         {
             var par_period_toParameter = par_period_to.HasValue ?
                 new ObjectParameter("par_period_to", par_period_to) :
                 new ObjectParameter("par_period_to", typeof(System.DateTime));
     
-            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_get_personnel_names_Result>("[HRIS_PACCO_DEVEntities].[func_get_personnel_names](@par_period_to)", par_period_toParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_get_personnel_names_Result>("[HRIS_ACTEntities].[func_get_personnel_names](@par_period_to)", par_period_toParameter);
         }
     
-        [DbFunction("HRIS_PACCO_DEVEntities", "func_remittance_upd_GSIS")]
+        [DbFunction("HRIS_ACTEntities", "func_remittance_upd_GSIS")]
         public virtual IQueryable<func_remittance_upd_GSIS_Result> func_remittance_upd_GSIS(string p_remittance_year, string p_remittance_month)
         {
             var p_remittance_yearParameter = p_remittance_year != null ?
@@ -205,10 +217,10 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_remittance_month", p_remittance_month) :
                 new ObjectParameter("p_remittance_month", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_remittance_upd_GSIS_Result>("[HRIS_PACCO_DEVEntities].[func_remittance_upd_GSIS](@p_remittance_year, @p_remittance_month)", p_remittance_yearParameter, p_remittance_monthParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_remittance_upd_GSIS_Result>("[HRIS_ACTEntities].[func_remittance_upd_GSIS](@p_remittance_year, @p_remittance_month)", p_remittance_yearParameter, p_remittance_monthParameter);
         }
     
-        [DbFunction("HRIS_PACCO_DEVEntities", "func_remittance_upd_PHIC")]
+        [DbFunction("HRIS_ACTEntities", "func_remittance_upd_PHIC")]
         public virtual IQueryable<func_remittance_upd_PHIC_Result> func_remittance_upd_PHIC(string p_remittance_year, string p_remittance_month)
         {
             var p_remittance_yearParameter = p_remittance_year != null ?
@@ -219,7 +231,7 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_remittance_month", p_remittance_month) :
                 new ObjectParameter("p_remittance_month", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_remittance_upd_PHIC_Result>("[HRIS_PACCO_DEVEntities].[func_remittance_upd_PHIC](@p_remittance_year, @p_remittance_month)", p_remittance_yearParameter, p_remittance_monthParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.CreateQuery<func_remittance_upd_PHIC_Result>("[HRIS_ACTEntities].[func_remittance_upd_PHIC](@p_remittance_year, @p_remittance_month)", p_remittance_yearParameter, p_remittance_monthParameter);
         }
     
         public virtual int sp_accounting_employmenttypes_tbl_list()
@@ -1107,7 +1119,7 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<string>("sp_generate_ada_nbr", par_ca_fund_codeParameter, par_actionParameter, par_ca_ctrl_nbrParameter);
         }
     
-        public virtual ObjectResult<Nullable<bool>> sp_generate_annualized_tax(string p_payroll_year, string p_empl_id)
+        public virtual ObjectResult<sp_generate_annualized_tax_Result> sp_generate_annualized_tax(string p_payroll_year, string p_empl_id)
         {
             var p_payroll_yearParameter = p_payroll_year != null ?
                 new ObjectParameter("p_payroll_year", p_payroll_year) :
@@ -1117,10 +1129,10 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_empl_id", p_empl_id) :
                 new ObjectParameter("p_empl_id", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<Nullable<bool>>("sp_generate_annualized_tax", p_payroll_yearParameter, p_empl_idParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_annualized_tax_Result>("sp_generate_annualized_tax", p_payroll_yearParameter, p_empl_idParameter);
         }
     
-        public virtual ObjectResult<Nullable<bool>> sp_generate_annualized_tax_check(string p_payroll_year, string p_empl_id)
+        public virtual int sp_generate_annualized_tax_check(string p_payroll_year, string p_empl_id)
         {
             var p_payroll_yearParameter = p_payroll_year != null ?
                 new ObjectParameter("p_payroll_year", p_payroll_year) :
@@ -1130,7 +1142,7 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_empl_id", p_empl_id) :
                 new ObjectParameter("p_empl_id", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<Nullable<bool>>("sp_generate_annualized_tax_check", p_payroll_yearParameter, p_empl_idParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_annualized_tax_check", p_payroll_yearParameter, p_empl_idParameter);
         }
     
         public virtual ObjectResult<sp_generate_annualized_tax_hdr_Result> sp_generate_annualized_tax_hdr(string p_payroll_year, string p_empl_id)
@@ -1324,6 +1336,31 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_remittance_GSIS_Result>("sp_generate_remittance_GSIS", p_remittance_yearParameter, p_remittance_monthParameter, p_employment_typeParameter, p_remittancetype_codeParameter, p_user_id_created_byParameter);
         }
     
+        public virtual ObjectResult<sp_generate_remittance_GSIS_2_Result> sp_generate_remittance_GSIS_2(string p_remittance_year, string p_remittance_month, string p_employment_type, string p_remittancetype_code, string p_user_id_created_by)
+        {
+            var p_remittance_yearParameter = p_remittance_year != null ?
+                new ObjectParameter("p_remittance_year", p_remittance_year) :
+                new ObjectParameter("p_remittance_year", typeof(string));
+    
+            var p_remittance_monthParameter = p_remittance_month != null ?
+                new ObjectParameter("p_remittance_month", p_remittance_month) :
+                new ObjectParameter("p_remittance_month", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_remittancetype_codeParameter = p_remittancetype_code != null ?
+                new ObjectParameter("p_remittancetype_code", p_remittancetype_code) :
+                new ObjectParameter("p_remittancetype_code", typeof(string));
+    
+            var p_user_id_created_byParameter = p_user_id_created_by != null ?
+                new ObjectParameter("p_user_id_created_by", p_user_id_created_by) :
+                new ObjectParameter("p_user_id_created_by", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_remittance_GSIS_2_Result>("sp_generate_remittance_GSIS_2", p_remittance_yearParameter, p_remittance_monthParameter, p_employment_typeParameter, p_remittancetype_codeParameter, p_user_id_created_byParameter);
+        }
+    
         public virtual ObjectResult<sp_generate_remittance_HDMF_Result> sp_generate_remittance_HDMF(string p_remittance_year, string p_remittance_month, string p_employment_type, string p_remittancetype_code, string p_user_id_created_by)
         {
             var p_remittance_yearParameter = p_remittance_year != null ?
@@ -1480,6 +1517,31 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_user_id_created_by", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_remittance_TAX", p_remittance_yearParameter, p_remittance_monthParameter, p_employment_typeParameter, p_remittancetype_codeParameter, p_user_id_created_byParameter);
+        }
+    
+        public virtual ObjectResult<sp_generate_remittance_TAX_NE_Result> sp_generate_remittance_TAX_NE(string p_remittance_year, string p_remittance_month, string p_employment_type, string p_remittancetype_code, string p_user_id_created_by)
+        {
+            var p_remittance_yearParameter = p_remittance_year != null ?
+                new ObjectParameter("p_remittance_year", p_remittance_year) :
+                new ObjectParameter("p_remittance_year", typeof(string));
+    
+            var p_remittance_monthParameter = p_remittance_month != null ?
+                new ObjectParameter("p_remittance_month", p_remittance_month) :
+                new ObjectParameter("p_remittance_month", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_remittancetype_codeParameter = p_remittancetype_code != null ?
+                new ObjectParameter("p_remittancetype_code", p_remittancetype_code) :
+                new ObjectParameter("p_remittancetype_code", typeof(string));
+    
+            var p_user_id_created_byParameter = p_user_id_created_by != null ?
+                new ObjectParameter("p_user_id_created_by", p_user_id_created_by) :
+                new ObjectParameter("p_user_id_created_by", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_remittance_TAX_NE_Result>("sp_generate_remittance_TAX_NE", p_remittance_yearParameter, p_remittance_monthParameter, p_employment_typeParameter, p_remittancetype_codeParameter, p_user_id_created_byParameter);
         }
     
         public virtual ObjectResult<sp_get_actual_tax_counter_Result> sp_get_actual_tax_counter(string p_payroll_year, string p_empl_id)
@@ -1824,6 +1886,31 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_monthly_remittance_tax_rep_Result>("sp_monthly_remittance_tax_rep", p_remittancetype_codeParameter, p_employment_typeParameter, p_remit_yearParameter, p_remit_monthParameter, p_remittance_ctrl_nbrParameter);
         }
     
+        public virtual ObjectResult<sp_monthly_remittance_tax_rep_wdept_Result> sp_monthly_remittance_tax_rep_wdept(string p_remittancetype_code, string p_employment_type, string p_remit_year, string p_remit_month, string p_remittance_ctrl_nbr)
+        {
+            var p_remittancetype_codeParameter = p_remittancetype_code != null ?
+                new ObjectParameter("p_remittancetype_code", p_remittancetype_code) :
+                new ObjectParameter("p_remittancetype_code", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_remit_yearParameter = p_remit_year != null ?
+                new ObjectParameter("p_remit_year", p_remit_year) :
+                new ObjectParameter("p_remit_year", typeof(string));
+    
+            var p_remit_monthParameter = p_remit_month != null ?
+                new ObjectParameter("p_remit_month", p_remit_month) :
+                new ObjectParameter("p_remit_month", typeof(string));
+    
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_monthly_remittance_tax_rep_wdept_Result>("sp_monthly_remittance_tax_rep_wdept", p_remittancetype_codeParameter, p_employment_typeParameter, p_remit_yearParameter, p_remit_monthParameter, p_remittance_ctrl_nbrParameter);
+        }
+    
         public virtual ObjectResult<sp_new_remittance_PHIC_rep_Result> sp_new_remittance_PHIC_rep(string p_remittance_ctrl_nbr, string p_remittance_year, string p_remittance_month)
         {
             var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
@@ -1878,6 +1965,23 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("par_include_history", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_payrollemployee_tax_hdr_tbl_list_Result>("sp_payrollemployee_tax_hdr_tbl_list", par_payroll_yearParameter, par_department_codeParameter, par_include_historyParameter);
+        }
+    
+        public virtual ObjectResult<sp_payrollemployee_tax_hdr_tbl_list_ne_Result> sp_payrollemployee_tax_hdr_tbl_list_ne(string par_payroll_year, string par_department_code, string par_include_history)
+        {
+            var par_payroll_yearParameter = par_payroll_year != null ?
+                new ObjectParameter("par_payroll_year", par_payroll_year) :
+                new ObjectParameter("par_payroll_year", typeof(string));
+    
+            var par_department_codeParameter = par_department_code != null ?
+                new ObjectParameter("par_department_code", par_department_code) :
+                new ObjectParameter("par_department_code", typeof(string));
+    
+            var par_include_historyParameter = par_include_history != null ?
+                new ObjectParameter("par_include_history", par_include_history) :
+                new ObjectParameter("par_include_history", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_payrollemployee_tax_hdr_tbl_list_ne_Result>("sp_payrollemployee_tax_hdr_tbl_list_ne", par_payroll_yearParameter, par_department_codeParameter, par_include_historyParameter);
         }
     
         public virtual ObjectResult<sp_payrollemployee_tax_hdr_tbl_list_non_employee_Result> sp_payrollemployee_tax_hdr_tbl_list_non_employee(string par_payroll_year, string par_department_code, string par_include_history)
@@ -3188,15 +3292,6 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_remittance_dtl_phic_tbl_list", par_remittance_ctrl_nbrParameter);
         }
     
-        public virtual ObjectResult<sp_remittance_grand_totals_list_Result> sp_remittance_grand_totals_list(string par_remittance_ctrl_nbr)
-        {
-            var par_remittance_ctrl_nbrParameter = par_remittance_ctrl_nbr != null ?
-                new ObjectParameter("par_remittance_ctrl_nbr", par_remittance_ctrl_nbr) :
-                new ObjectParameter("par_remittance_ctrl_nbr", typeof(string));
-    
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_grand_totals_list_Result>("sp_remittance_grand_totals_list", par_remittance_ctrl_nbrParameter);
-        }
-    
         public virtual ObjectResult<sp_remittance_GSIS_rep_Result> sp_remittance_GSIS_rep(string p_remittance_ctrl_nbr, string p_remittance_year, string p_remittance_month)
         {
             var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
@@ -3212,23 +3307,6 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_remittance_month", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_GSIS_rep_Result>("sp_remittance_GSIS_rep", p_remittance_ctrl_nbrParameter, p_remittance_yearParameter, p_remittance_monthParameter);
-        }
-    
-        public virtual ObjectResult<sp_remittance_GSIS_rep_2_Result> sp_remittance_GSIS_rep_2(string p_remittance_ctrl_nbr, string p_remittance_year, string p_remittance_month)
-        {
-            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
-                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
-                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
-    
-            var p_remittance_yearParameter = p_remittance_year != null ?
-                new ObjectParameter("p_remittance_year", p_remittance_year) :
-                new ObjectParameter("p_remittance_year", typeof(string));
-    
-            var p_remittance_monthParameter = p_remittance_month != null ?
-                new ObjectParameter("p_remittance_month", p_remittance_month) :
-                new ObjectParameter("p_remittance_month", typeof(string));
-    
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_GSIS_rep_2_Result>("sp_remittance_GSIS_rep_2", p_remittance_ctrl_nbrParameter, p_remittance_yearParameter, p_remittance_monthParameter);
         }
     
         public virtual ObjectResult<sp_remittance_GSIS_smry_rep_Result> sp_remittance_GSIS_smry_rep(string p_remittance_ctrl_nbr)
@@ -3328,35 +3406,6 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_voucher_nbr", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_CNA_Result>("sp_remittance_ledger_info_CNA", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_batch_nbrParameter, p_empl_idParameter, p_voucher_nbrParameter);
-        }
-    
-        public virtual ObjectResult<sp_remittance_ledger_info_GSIS_Result> sp_remittance_ledger_info_GSIS(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_view_option, string p_empl_id, string p_voucher_nbr)
-        {
-            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
-                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
-                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
-    
-            var p_department_codeParameter = p_department_code != null ?
-                new ObjectParameter("p_department_code", p_department_code) :
-                new ObjectParameter("p_department_code", typeof(string));
-    
-            var p_letterParameter = p_letter != null ?
-                new ObjectParameter("p_letter", p_letter) :
-                new ObjectParameter("p_letter", typeof(string));
-    
-            var p_view_optionParameter = p_view_option != null ?
-                new ObjectParameter("p_view_option", p_view_option) :
-                new ObjectParameter("p_view_option", typeof(string));
-    
-            var p_empl_idParameter = p_empl_id != null ?
-                new ObjectParameter("p_empl_id", p_empl_id) :
-                new ObjectParameter("p_empl_id", typeof(string));
-    
-            var p_voucher_nbrParameter = p_voucher_nbr != null ?
-                new ObjectParameter("p_voucher_nbr", p_voucher_nbr) :
-                new ObjectParameter("p_voucher_nbr", typeof(string));
-    
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_GSIS_Result>("sp_remittance_ledger_info_GSIS", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_view_optionParameter, p_empl_idParameter, p_voucher_nbrParameter);
         }
     
         public virtual ObjectResult<sp_remittance_ledger_info_HDMF_Result> sp_remittance_ledger_info_HDMF(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_view_option, string p_empl_id, string p_voucher_nbr)
@@ -3467,6 +3516,31 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_voucher_nbr", typeof(string));
     
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_OTHERS_Result>("sp_remittance_ledger_info_OTHERS", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_empl_idParameter, p_voucher_nbrParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_ledger_info_PHIC_Result> sp_remittance_ledger_info_PHIC(string par_remittance_ctrl_nbr, string par_department_code, string par_letter, string par_empl_id, string par_voucher_nbr)
+        {
+            var par_remittance_ctrl_nbrParameter = par_remittance_ctrl_nbr != null ?
+                new ObjectParameter("par_remittance_ctrl_nbr", par_remittance_ctrl_nbr) :
+                new ObjectParameter("par_remittance_ctrl_nbr", typeof(string));
+    
+            var par_department_codeParameter = par_department_code != null ?
+                new ObjectParameter("par_department_code", par_department_code) :
+                new ObjectParameter("par_department_code", typeof(string));
+    
+            var par_letterParameter = par_letter != null ?
+                new ObjectParameter("par_letter", par_letter) :
+                new ObjectParameter("par_letter", typeof(string));
+    
+            var par_empl_idParameter = par_empl_id != null ?
+                new ObjectParameter("par_empl_id", par_empl_id) :
+                new ObjectParameter("par_empl_id", typeof(string));
+    
+            var par_voucher_nbrParameter = par_voucher_nbr != null ?
+                new ObjectParameter("par_voucher_nbr", par_voucher_nbr) :
+                new ObjectParameter("par_voucher_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_PHIC_Result>("sp_remittance_ledger_info_PHIC", par_remittance_ctrl_nbrParameter, par_department_codeParameter, par_letterParameter, par_empl_idParameter, par_voucher_nbrParameter);
         }
     
         public virtual ObjectResult<sp_remittance_ledger_info_PHIC_2_Result> sp_remittance_ledger_info_PHIC_2(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_empl_id, string p_voucher_nbr)
@@ -4051,7 +4125,7 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_upgraddiagrams");
         }
     
-        public virtual ObjectResult<sp_upload_file_from_GSIS_Result> sp_upload_file_from_GSIS(string p_remittance_ctrl_nbr, string p_filename, string p_user_id)
+        public virtual int sp_upload_file_from_GSIS(string p_remittance_ctrl_nbr, string p_filename, string p_user_id)
         {
             var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
                 new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
@@ -4065,7 +4139,7 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("p_user_id", p_user_id) :
                 new ObjectParameter("p_user_id", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_upload_file_from_GSIS_Result>("sp_upload_file_from_GSIS", p_remittance_ctrl_nbrParameter, p_filenameParameter, p_user_idParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_upload_file_from_GSIS", p_remittance_ctrl_nbrParameter, p_filenameParameter, p_user_idParameter);
         }
     
         public virtual ObjectResult<sp_upload_file_from_PHIC_Result> sp_upload_file_from_PHIC(string p_remittance_ctrl_nbr, string p_filename, string p_user_id)
@@ -4422,7 +4496,66 @@ namespace HRIS_ePAccount.Models
             return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<voucher_dtl_oth_claims_tbl_rep_Result>("voucher_dtl_oth_claims_tbl_rep", par_payroll_yearParameter, par_payroll_monthParameter, par_voucher_ctrl_nbrParameter, par_payrolltemplate_codeParameter);
         }
     
-        public virtual ObjectResult<sp_payrollemployee_tax_hdr_tbl_list_ne_Result> sp_payrollemployee_tax_hdr_tbl_list_ne(string par_payroll_year, string par_department_code, string par_include_history)
+        public virtual ObjectResult<voucher_dtl_oth_claims_tbl_rep2_Result> voucher_dtl_oth_claims_tbl_rep2(string par_payroll_year, string par_payroll_month, string par_voucher_ctrl_nbr, string par_payrolltemplate_code, string par_employment_type)
+        {
+            var par_payroll_yearParameter = par_payroll_year != null ?
+                new ObjectParameter("par_payroll_year", par_payroll_year) :
+                new ObjectParameter("par_payroll_year", typeof(string));
+    
+            var par_payroll_monthParameter = par_payroll_month != null ?
+                new ObjectParameter("par_payroll_month", par_payroll_month) :
+                new ObjectParameter("par_payroll_month", typeof(string));
+    
+            var par_voucher_ctrl_nbrParameter = par_voucher_ctrl_nbr != null ?
+                new ObjectParameter("par_voucher_ctrl_nbr", par_voucher_ctrl_nbr) :
+                new ObjectParameter("par_voucher_ctrl_nbr", typeof(string));
+    
+            var par_payrolltemplate_codeParameter = par_payrolltemplate_code != null ?
+                new ObjectParameter("par_payrolltemplate_code", par_payrolltemplate_code) :
+                new ObjectParameter("par_payrolltemplate_code", typeof(string));
+    
+            var par_employment_typeParameter = par_employment_type != null ?
+                new ObjectParameter("par_employment_type", par_employment_type) :
+                new ObjectParameter("par_employment_type", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<voucher_dtl_oth_claims_tbl_rep2_Result>("voucher_dtl_oth_claims_tbl_rep2", par_payroll_yearParameter, par_payroll_monthParameter, par_voucher_ctrl_nbrParameter, par_payrolltemplate_codeParameter, par_employment_typeParameter);
+        }
+    
+        public virtual ObjectResult<sp_generate_payrollemployee_tax_hdr_dtl_ne_Result> sp_generate_payrollemployee_tax_hdr_dtl_ne(string p_payroll_year, string p_empl_id, string p_user_id)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var p_user_idParameter = p_user_id != null ?
+                new ObjectParameter("p_user_id", p_user_id) :
+                new ObjectParameter("p_user_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_payrollemployee_tax_hdr_dtl_ne_Result>("sp_generate_payrollemployee_tax_hdr_dtl_ne", p_payroll_yearParameter, p_empl_idParameter, p_user_idParameter);
+        }
+    
+        public virtual ObjectResult<sp_generate_payrollemployee_tax_hdr_dtl_rc_phic_Result> sp_generate_payrollemployee_tax_hdr_dtl_rc_phic(string p_payroll_year, string p_empl_id, string p_user_id)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var p_user_idParameter = p_user_id != null ?
+                new ObjectParameter("p_user_id", p_user_id) :
+                new ObjectParameter("p_user_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_generate_payrollemployee_tax_hdr_dtl_rc_phic_Result>("sp_generate_payrollemployee_tax_hdr_dtl_rc_phic", p_payroll_yearParameter, p_empl_idParameter, p_user_idParameter);
+        }
+    
+        public virtual ObjectResult<sp_payrollemployee_tax_hdr_tbl_list_rc_phic_Result> sp_payrollemployee_tax_hdr_tbl_list_rc_phic(string par_payroll_year, string par_department_code, string par_include_history)
         {
             var par_payroll_yearParameter = par_payroll_year != null ?
                 new ObjectParameter("par_payroll_year", par_payroll_year) :
@@ -4436,32 +4569,360 @@ namespace HRIS_ePAccount.Models
                 new ObjectParameter("par_include_history", par_include_history) :
                 new ObjectParameter("par_include_history", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_payrollemployee_tax_hdr_tbl_list_ne_Result>("sp_payrollemployee_tax_hdr_tbl_list_ne", par_payroll_yearParameter, par_department_codeParameter, par_include_historyParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_payrollemployee_tax_hdr_tbl_list_rc_phic_Result>("sp_payrollemployee_tax_hdr_tbl_list_rc_phic", par_payroll_yearParameter, par_department_codeParameter, par_include_historyParameter);
         }
     
-        public virtual ObjectResult<sp_remittance_ledger_info_PHIC_Result> sp_remittance_ledger_info_PHIC(string par_remittance_ctrl_nbr, string par_department_code, string par_letter, string par_empl_id, string par_voucher_nbr)
+        public virtual ObjectResult<sp_personnelnames_combolist_tax_rc_Result> sp_personnelnames_combolist_tax_rc(string par_payroll_year, string par_employment_type)
         {
-            var par_remittance_ctrl_nbrParameter = par_remittance_ctrl_nbr != null ?
-                new ObjectParameter("par_remittance_ctrl_nbr", par_remittance_ctrl_nbr) :
-                new ObjectParameter("par_remittance_ctrl_nbr", typeof(string));
+            var par_payroll_yearParameter = par_payroll_year != null ?
+                new ObjectParameter("par_payroll_year", par_payroll_year) :
+                new ObjectParameter("par_payroll_year", typeof(string));
+    
+            var par_employment_typeParameter = par_employment_type != null ?
+                new ObjectParameter("par_employment_type", par_employment_type) :
+                new ObjectParameter("par_employment_type", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_personnelnames_combolist_tax_rc_Result>("sp_personnelnames_combolist_tax_rc", par_payroll_yearParameter, par_employment_typeParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_GSIS_rep_voucher_only_Result> sp_remittance_GSIS_rep_voucher_only(string p_remittance_ctrl_nbr, string p_remittance_year, string p_remittance_month)
+        {
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            var p_remittance_yearParameter = p_remittance_year != null ?
+                new ObjectParameter("p_remittance_year", p_remittance_year) :
+                new ObjectParameter("p_remittance_year", typeof(string));
+    
+            var p_remittance_monthParameter = p_remittance_month != null ?
+                new ObjectParameter("p_remittance_month", p_remittance_month) :
+                new ObjectParameter("p_remittance_month", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_GSIS_rep_voucher_only_Result>("sp_remittance_GSIS_rep_voucher_only", p_remittance_ctrl_nbrParameter, p_remittance_yearParameter, p_remittance_monthParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_ledger_info_TAX_V2_Result> sp_remittance_ledger_info_TAX_V2(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_empl_id, string p_voucher_nbr)
+        {
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            var p_department_codeParameter = p_department_code != null ?
+                new ObjectParameter("p_department_code", p_department_code) :
+                new ObjectParameter("p_department_code", typeof(string));
+    
+            var p_letterParameter = p_letter != null ?
+                new ObjectParameter("p_letter", p_letter) :
+                new ObjectParameter("p_letter", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var p_voucher_nbrParameter = p_voucher_nbr != null ?
+                new ObjectParameter("p_voucher_nbr", p_voucher_nbr) :
+                new ObjectParameter("p_voucher_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_TAX_V2_Result>("sp_remittance_ledger_info_TAX_V2", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_empl_idParameter, p_voucher_nbrParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_ledger_info_HDMF_V2_Result> sp_remittance_ledger_info_HDMF_V2(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_view_option, string p_empl_id, string p_voucher_nbr)
+        {
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            var p_department_codeParameter = p_department_code != null ?
+                new ObjectParameter("p_department_code", p_department_code) :
+                new ObjectParameter("p_department_code", typeof(string));
+    
+            var p_letterParameter = p_letter != null ?
+                new ObjectParameter("p_letter", p_letter) :
+                new ObjectParameter("p_letter", typeof(string));
+    
+            var p_view_optionParameter = p_view_option != null ?
+                new ObjectParameter("p_view_option", p_view_option) :
+                new ObjectParameter("p_view_option", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var p_voucher_nbrParameter = p_voucher_nbr != null ?
+                new ObjectParameter("p_voucher_nbr", p_voucher_nbr) :
+                new ObjectParameter("p_voucher_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_HDMF_V2_Result>("sp_remittance_ledger_info_HDMF_V2", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_view_optionParameter, p_empl_idParameter, p_voucher_nbrParameter);
+        }
+    
+        public virtual ObjectResult<sp_check_annualized_tax_dtl_Result> sp_check_annualized_tax_dtl(string p_payroll_year, string p_empl_id)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_check_annualized_tax_dtl_Result>("sp_check_annualized_tax_dtl", p_payroll_yearParameter, p_empl_idParameter);
+        }
+    
+        public virtual int sp_generate_annualized_tax_forloop(string p_payroll_year, string p_empl_id, ObjectParameter result_value, ObjectParameter result_msg)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_annualized_tax_forloop", p_payroll_yearParameter, p_empl_idParameter, result_value, result_msg);
+        }
+    
+        public virtual int sp_run_tax_generation_loop(string p_payroll_year, string p_employment_type, string payroll_month, string p_empl_id, Nullable<int> episode, Nullable<bool> firstgenoftheyear, Nullable<bool> removeprojected)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var payroll_monthParameter = payroll_month != null ?
+                new ObjectParameter("payroll_month", payroll_month) :
+                new ObjectParameter("payroll_month", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var episodeParameter = episode.HasValue ?
+                new ObjectParameter("episode", episode) :
+                new ObjectParameter("episode", typeof(int));
+    
+            var firstgenoftheyearParameter = firstgenoftheyear.HasValue ?
+                new ObjectParameter("firstgenoftheyear", firstgenoftheyear) :
+                new ObjectParameter("firstgenoftheyear", typeof(bool));
+    
+            var removeprojectedParameter = removeprojected.HasValue ?
+                new ObjectParameter("removeprojected", removeprojected) :
+                new ObjectParameter("removeprojected", typeof(bool));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_run_tax_generation_loop", p_payroll_yearParameter, p_employment_typeParameter, payroll_monthParameter, p_empl_idParameter, episodeParameter, firstgenoftheyearParameter, removeprojectedParameter);
+        }
+    
+        public virtual ObjectResult<sp_phic_share_rece_tbl_ACT_Result> sp_phic_share_rece_tbl_ACT(string p_department_code, string p_employment_type, string p_payroll_year)
+        {
+            var p_department_codeParameter = p_department_code != null ?
+                new ObjectParameter("p_department_code", p_department_code) :
+                new ObjectParameter("p_department_code", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_phic_share_rece_tbl_ACT_Result>("sp_phic_share_rece_tbl_ACT", p_department_codeParameter, p_employment_typeParameter, p_payroll_yearParameter);
+        }
+    
+        public virtual ObjectResult<sp_phic_share_empl_tbl_ACT_Result> sp_phic_share_empl_tbl_ACT(string p_department_code, string p_payrol_year)
+        {
+            var p_department_codeParameter = p_department_code != null ?
+                new ObjectParameter("p_department_code", p_department_code) :
+                new ObjectParameter("p_department_code", typeof(string));
+    
+            var p_payrol_yearParameter = p_payrol_year != null ?
+                new ObjectParameter("p_payrol_year", p_payrol_year) :
+                new ObjectParameter("p_payrol_year", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_phic_share_empl_tbl_ACT_Result>("sp_phic_share_empl_tbl_ACT", p_department_codeParameter, p_payrol_yearParameter);
+        }
+    
+        public virtual ObjectResult<sp_personnelnames_combolist_tax_jo_nogrosspay_Result> sp_personnelnames_combolist_tax_jo_nogrosspay(string par_payroll_year, string par_department_code)
+        {
+            var par_payroll_yearParameter = par_payroll_year != null ?
+                new ObjectParameter("par_payroll_year", par_payroll_year) :
+                new ObjectParameter("par_payroll_year", typeof(string));
     
             var par_department_codeParameter = par_department_code != null ?
                 new ObjectParameter("par_department_code", par_department_code) :
                 new ObjectParameter("par_department_code", typeof(string));
     
-            var par_letterParameter = par_letter != null ?
-                new ObjectParameter("par_letter", par_letter) :
-                new ObjectParameter("par_letter", typeof(string));
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_personnelnames_combolist_tax_jo_nogrosspay_Result>("sp_personnelnames_combolist_tax_jo_nogrosspay", par_payroll_yearParameter, par_department_codeParameter);
+        }
     
-            var par_empl_idParameter = par_empl_id != null ?
-                new ObjectParameter("par_empl_id", par_empl_id) :
-                new ObjectParameter("par_empl_id", typeof(string));
+        public virtual ObjectResult<sp_get_jo_grosspay_birclass_Result> sp_get_jo_grosspay_birclass(string payroll_year, string empl_id)
+        {
+            var payroll_yearParameter = payroll_year != null ?
+                new ObjectParameter("payroll_year", payroll_year) :
+                new ObjectParameter("payroll_year", typeof(string));
     
-            var par_voucher_nbrParameter = par_voucher_nbr != null ?
-                new ObjectParameter("par_voucher_nbr", par_voucher_nbr) :
-                new ObjectParameter("par_voucher_nbr", typeof(string));
+            var empl_idParameter = empl_id != null ?
+                new ObjectParameter("empl_id", empl_id) :
+                new ObjectParameter("empl_id", typeof(string));
     
-            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_PHIC_Result>("sp_remittance_ledger_info_PHIC", par_remittance_ctrl_nbrParameter, par_department_codeParameter, par_letterParameter, par_empl_idParameter, par_voucher_nbrParameter);
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_get_jo_grosspay_birclass_Result>("sp_get_jo_grosspay_birclass", payroll_yearParameter, empl_idParameter);
+        }
+    
+        public virtual ObjectResult<sp_annualtax_hdr_tbl_list_wtaxpmos_Result> sp_annualtax_hdr_tbl_list_wtaxpmos(string p_payroll_year, string p_employment_type, string p_letter)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_letterParameter = p_letter != null ?
+                new ObjectParameter("p_letter", p_letter) :
+                new ObjectParameter("p_letter", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_annualtax_hdr_tbl_list_wtaxpmos_Result>("sp_annualtax_hdr_tbl_list_wtaxpmos", p_payroll_yearParameter, p_employment_typeParameter, p_letterParameter);
+        }
+    
+        public virtual int sp_generate_payroll_not_in_annual_dtl(string p_payroll_year, string p_empl_id, ObjectParameter result_value, ObjectParameter result_msg)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_payroll_not_in_annual_dtl", p_payroll_yearParameter, p_empl_idParameter, result_value, result_msg);
+        }
+    
+        public virtual ObjectResult<sp_annualtax_hdr_tbl_list_empl_id_Result> sp_annualtax_hdr_tbl_list_empl_id(string p_payroll_year, string p_employment_type, string p_empl_id)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_annualtax_hdr_tbl_list_empl_id_Result>("sp_annualtax_hdr_tbl_list_empl_id", p_payroll_yearParameter, p_employment_typeParameter, p_empl_idParameter);
+        }
+    
+        public virtual int sp_generate_annual_tax_batch(Nullable<int> p_payroll_year, string p_employment_type)
+        {
+            var p_payroll_yearParameter = p_payroll_year.HasValue ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(int));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_annual_tax_batch", p_payroll_yearParameter, p_employment_typeParameter);
+        }
+    
+        public virtual ObjectResult<sp_get_tax_empl_dtl_hdr_generate_status_Result> sp_get_tax_empl_dtl_hdr_generate_status(string payroll_year, string employment_type)
+        {
+            var payroll_yearParameter = payroll_year != null ?
+                new ObjectParameter("payroll_year", payroll_year) :
+                new ObjectParameter("payroll_year", typeof(string));
+    
+            var employment_typeParameter = employment_type != null ?
+                new ObjectParameter("employment_type", employment_type) :
+                new ObjectParameter("employment_type", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_get_tax_empl_dtl_hdr_generate_status_Result>("sp_get_tax_empl_dtl_hdr_generate_status", payroll_yearParameter, employment_typeParameter);
+        }
+    
+        public virtual int sp_generate_annual_tax_batch_empl_id(string p_payroll_year, string p_employment_type, string p_empl_id)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            var p_employment_typeParameter = p_employment_type != null ?
+                new ObjectParameter("p_employment_type", p_employment_type) :
+                new ObjectParameter("p_employment_type", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction("sp_generate_annual_tax_batch_empl_id", p_payroll_yearParameter, p_employment_typeParameter, p_empl_idParameter);
+        }
+    
+        public virtual ObjectResult<sp_check_payrollregistry_refresh_status_Result> sp_check_payrollregistry_refresh_status(string p_payroll_year)
+        {
+            var p_payroll_yearParameter = p_payroll_year != null ?
+                new ObjectParameter("p_payroll_year", p_payroll_year) :
+                new ObjectParameter("p_payroll_year", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_check_payrollregistry_refresh_status_Result>("sp_check_payrollregistry_refresh_status", p_payroll_yearParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_grand_totals_list_Result> sp_remittance_grand_totals_list(string par_remittance_ctrl_nbr)
+        {
+            var par_remittance_ctrl_nbrParameter = par_remittance_ctrl_nbr != null ?
+                new ObjectParameter("par_remittance_ctrl_nbr", par_remittance_ctrl_nbr) :
+                new ObjectParameter("par_remittance_ctrl_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_grand_totals_list_Result>("sp_remittance_grand_totals_list", par_remittance_ctrl_nbrParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_ledger_info_GSIS_Result> sp_remittance_ledger_info_GSIS(string p_remittance_ctrl_nbr, string p_department_code, string p_letter, string p_view_option, string p_empl_id, string p_voucher_nbr)
+        {
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            var p_department_codeParameter = p_department_code != null ?
+                new ObjectParameter("p_department_code", p_department_code) :
+                new ObjectParameter("p_department_code", typeof(string));
+    
+            var p_letterParameter = p_letter != null ?
+                new ObjectParameter("p_letter", p_letter) :
+                new ObjectParameter("p_letter", typeof(string));
+    
+            var p_view_optionParameter = p_view_option != null ?
+                new ObjectParameter("p_view_option", p_view_option) :
+                new ObjectParameter("p_view_option", typeof(string));
+    
+            var p_empl_idParameter = p_empl_id != null ?
+                new ObjectParameter("p_empl_id", p_empl_id) :
+                new ObjectParameter("p_empl_id", typeof(string));
+    
+            var p_voucher_nbrParameter = p_voucher_nbr != null ?
+                new ObjectParameter("p_voucher_nbr", p_voucher_nbr) :
+                new ObjectParameter("p_voucher_nbr", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_ledger_info_GSIS_Result>("sp_remittance_ledger_info_GSIS", p_remittance_ctrl_nbrParameter, p_department_codeParameter, p_letterParameter, p_view_optionParameter, p_empl_idParameter, p_voucher_nbrParameter);
+        }
+    
+        public virtual ObjectResult<sp_remittance_GSIS_rep_2_Result> sp_remittance_GSIS_rep_2(string p_remittance_ctrl_nbr, string p_remittance_year, string p_remittance_month)
+        {
+            var p_remittance_ctrl_nbrParameter = p_remittance_ctrl_nbr != null ?
+                new ObjectParameter("p_remittance_ctrl_nbr", p_remittance_ctrl_nbr) :
+                new ObjectParameter("p_remittance_ctrl_nbr", typeof(string));
+    
+            var p_remittance_yearParameter = p_remittance_year != null ?
+                new ObjectParameter("p_remittance_year", p_remittance_year) :
+                new ObjectParameter("p_remittance_year", typeof(string));
+    
+            var p_remittance_monthParameter = p_remittance_month != null ?
+                new ObjectParameter("p_remittance_month", p_remittance_month) :
+                new ObjectParameter("p_remittance_month", typeof(string));
+    
+            return ((IObjectContextAdapter)this).ObjectContext.ExecuteFunction<sp_remittance_GSIS_rep_2_Result>("sp_remittance_GSIS_rep_2", p_remittance_ctrl_nbrParameter, p_remittance_yearParameter, p_remittance_monthParameter);
         }
     }
 }

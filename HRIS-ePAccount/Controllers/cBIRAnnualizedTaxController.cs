@@ -12,29 +12,41 @@
 //**********************************************************************************
 
 
+using HRIS_ePAccount.Filter;
 using HRIS_ePAccount.Models;
+using Microsoft.Office.Interop.Excel;
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
+using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Data.Entity.Validation;
-
-using System.Runtime.InteropServices;
+using System.Data.SqlClient;
+using System.Drawing;
+using System.Globalization;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
-using System.Text;
-using System.Globalization;
+using System.Web.Services.Description;
+using System.Web.UI.WebControls;
+using DataTable = System.Data.DataTable;
 using Excel = Microsoft.Office.Interop.Excel;
-using System.Drawing;
-using System.Reflection;
+
 
 namespace HRIS_ePAccount.Controllers
 {
+
+    [SessionExpire]
     public class cBIRAnnualizedTaxController : Controller
     {
-      
-        HRIS_PACCO_DEVEntities db_pacco = new HRIS_PACCO_DEVEntities();
+
+        HRIS_ACTEntities db_pacco = new HRIS_ACTEntities();
+        string constring = System.Configuration.ConfigurationManager.AppSettings["connetionString_act"];
         User_Menu um = new User_Menu();
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
@@ -108,8 +120,30 @@ namespace HRIS_ePAccount.Controllers
         public ActionResult InitializeData(string par_empType)
         {
             object payroll_template = new object();
+            List<vw_employmenttypes_tbl_list> empType = new List<vw_employmenttypes_tbl_list>();
             db_pacco.Database.CommandTimeout = int.MaxValue;
             GetAllowAccess();
+
+            string excelExportServer = System.Configuration.ConfigurationManager.AppSettings["ExcelExportServerIP"];
+
+            if (Session["empType"] == null)
+            {
+                empType = db_pacco.vw_employmenttypes_tbl_list.Where(a => !a.employment_type.Contains("JO")).ToList();
+                HttpContext.Session["empType"] = empType;
+            }
+            else
+            {
+                empType = (List<vw_employmenttypes_tbl_list>)HttpContext.Session["empType"];
+            }
+
+            //HttpContext.Session["sp_annualtax_hdr_tbl_list"] = sp_annualtax_hdr_tbl_list;
+
+            List<sp_annualtax_hdr_tbl_list_wtaxpmos_Result> sp_annualtax_hdr_tbl_list = new List<sp_annualtax_hdr_tbl_list_wtaxpmos_Result>();
+
+
+
+
+
             if (Session["PreviousValuesonPage_cBIRAnnualizedTax"] == null)
             {
                 Session["PreviousValuesonPage_cBIRAnnualizedTax"] = null;
@@ -118,33 +152,145 @@ namespace HRIS_ePAccount.Controllers
                 string sort_order = "asc";
                 string show_entries = "5";
                 string ddl_emp_type = "";
-                var empType = db_pacco.vw_employmenttypes_tbl_list.Where(a => !a.employment_type.Contains("JO")).ToList();
+
                 string ddl_letter = "";
-                var sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list("", "", "").ToList();
-                return JSON(new { empType, ddl_letter, ddl_emp_type, sp_annualtax_hdr_tbl_list, sort_value, page_value, sort_order, show_entries, um }, JsonRequestBehavior.AllowGet);
+
+                string empl_id = "";
+
+                return JSON(new { empType, ddl_letter, empl_id, ddl_emp_type, sp_annualtax_hdr_tbl_list, sort_value, page_value, sort_order, show_entries, um, excelExportServer }, JsonRequestBehavior.AllowGet);
 
             }
-
 
             else
             {
                 string[] PreviousValuesonPage_cPayRegistry = Session["PreviousValuesonPage_cBIRAnnualizedTax"].ToString().Split(new char[] { ',' });
 
-                string ddl_year     = PreviousValuesonPage_cPayRegistry[0].ToString().Trim();
-                string empl_id      = PreviousValuesonPage_cPayRegistry[3].ToString().Trim();
+                string ddl_year = PreviousValuesonPage_cPayRegistry[0].ToString().Trim();
+                string empl_id = PreviousValuesonPage_cPayRegistry[3].ToString().Trim();
                 string ddl_emp_type = PreviousValuesonPage_cPayRegistry[4].ToString().Trim();
-                string ddl_letter   = PreviousValuesonPage_cPayRegistry[6].ToString().Trim();
+                string ddl_letter = PreviousValuesonPage_cPayRegistry[6].ToString().Trim();
                 string show_entries = PreviousValuesonPage_cPayRegistry[7].ToString().Trim();
-                int page_value      = Convert.ToInt32(PreviousValuesonPage_cPayRegistry[8].ToString().Trim());
+                int page_value = Convert.ToInt32(PreviousValuesonPage_cPayRegistry[8].ToString().Trim());
                 string search_value = PreviousValuesonPage_cPayRegistry[9].ToString().Trim();
-                int sort_value      = Convert.ToInt32(PreviousValuesonPage_cPayRegistry[10].ToString().Trim());
-                string sort_order   = PreviousValuesonPage_cPayRegistry[11].ToString().Trim();
+                int sort_value = Convert.ToInt32(PreviousValuesonPage_cPayRegistry[10].ToString().Trim());
+                string sort_order = PreviousValuesonPage_cPayRegistry[11].ToString().Trim();
 
-                var empType = db_pacco.vw_employmenttypes_tbl_list.Where(a => !a.employment_type.Contains("JO")).ToList();
-                var sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list(ddl_year, ddl_emp_type, ddl_letter).ToList();
+                sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list_wtaxpmos(ddl_year, ddl_emp_type, "").ToList();
+                //using (SqlConnection connection = new SqlConnection(constring))
+                //{
+                //    connection.Open();
 
-                return JSON(new { empType, sp_annualtax_hdr_tbl_list, ddl_year, empl_id, ddl_emp_type, ddl_letter, show_entries, page_value, search_value, sort_value, sort_order, um }, JsonRequestBehavior.AllowGet);
+                //    using (SqlCommand command = new SqlCommand(@"
+                //        SET TEXTSIZE 2147483647;
+                //        SET LANGUAGE us_english;
+                //        SET DATEFORMAT mdy;
+                //        SET DATEFIRST 7;
+                //        SET LOCK_TIMEOUT -1;
+                //        SET QUOTED_IDENTIFIER ON;
+                //        SET ARITHABORT ON;
+                //        SET ANSI_NULL_DFLT_ON ON;
+                //        SET ANSI_WARNINGS ON;
+                //        SET ANSI_PADDING ON;
+                //        SET ANSI_NULLS ON;
+                //        SET CONCAT_NULL_YIELDS_NULL ON;
+                //        SET TRANSACTION ISOLATION LEVEL READ COMMITTED;", connection))
+                //    {
+                //        command.ExecuteNonQuery();
+                //    }
 
+                //    using (var conn = new SqlConnection(constring))
+                //    using (var cmd = new SqlCommand("sp_annualtax_hdr_tbl_list_wtaxpmos", conn))
+                //    {
+                //        cmd.CommandType = CommandType.StoredProcedure;
+                //        cmd.Parameters.Add(new SqlParameter("@p_payroll_year", SqlDbType.VarChar, 4) { Value = ddl_year });
+                //        cmd.Parameters.Add(new SqlParameter("@p_employment_type", SqlDbType.VarChar, 2) { Value = ddl_emp_type });
+                //        cmd.Parameters.Add(new SqlParameter("@p_letter", SqlDbType.VarChar, 1) { Value = "" });
+
+                //        conn.Open();
+                //        using (var reader = cmd.ExecuteReader())
+                //        {
+                //            while (reader.Read())
+                //            {
+                //                var r = new sp_annualtax_hdr_tbl_list_wtaxpmos_Result
+                //                {
+                //                    payroll_year = reader["payroll_year"] as string,
+                //                    empl_id = reader["empl_id"] as string,
+                //                    employee_name = reader["employee_name"] as string,
+                //                    employment_type = reader["employment_type"] as string,
+                //                    account_id_nbr_ref = reader["account_id_nbr_ref"] as string,
+                //                    employmenttype_description = reader["employmenttype_description"] as string,
+                //                    position_title1 = reader["position_title1"] as string,
+                //                    addl_txbl_comp_prsnt = reader["addl_txbl_comp_prsnt"] as decimal?,
+                //                    annual_tax_due = reader["annual_tax_due"] as decimal?,
+                //                    wtax_prsnt_emplyr = reader["wtax_prsnt_emplyr"] as decimal?,
+                //                    wtax_prev_emplyr = reader["wtax_prev_emplyr"] as decimal?,
+                //                    ntx_basic_salary = reader["ntx_basic_salary"] as decimal?,
+                //                    ntx_hol_pay_mwe = reader["ntx_hol_pay_mwe"] as decimal?,
+                //                    ntx_ot_pay_mwe = reader["ntx_ot_pay_mwe"] as decimal?,
+                //                    ntx_night_diff_mwe = reader["ntx_night_diff_mwe"] as decimal?,
+                //                    ntx_hzrd_pay_mwe = reader["ntx_hzrd_pay_mwe"] as decimal?,
+                //                    ntx_13th_14th = reader["ntx_13th_14th"] as decimal?,
+                //                    ntx_de_minimis = reader["ntx_de_minimis"] as decimal?,
+                //                    ntx_gsis_phic_hdmf = reader["ntx_gsis_phic_hdmf"] as decimal?,
+                //                    ntx_salaries_oth = reader["ntx_salaries_oth"] as decimal?,
+                //                    txbl_basic_salary = reader["txbl_basic_salary"] as decimal?,
+                //                    txbl_representation = reader["txbl_representation"] as decimal?,
+                //                    txbl_transportation = reader["txbl_transportation"] as decimal?,
+                //                    txbl_cola = reader["txbl_cola"] as decimal?,
+                //                    txbl_fh_allowance = reader["txbl_fh_allowance"] as decimal?,
+                //                    txbl_otherA = reader["txbl_otherA"] as decimal?,
+                //                    txbl_otherB = reader["txbl_otherB"] as decimal?,
+                //                    sup_commission = reader["sup_commission"] as decimal?,
+                //                    sup_prof_sharing = reader["sup_prof_sharing"] as decimal?,
+                //                    sup_fi_drctr_fees = reader["sup_fi_drctr_fees"] as decimal?,
+                //                    sup_13th_14th = reader["sup_13th_14th"] as decimal?,
+                //                    sup_hzrd_pay = reader["sup_hzrd_pay"] as decimal?,
+                //                    sup_ot_pay = reader["sup_ot_pay"] as decimal?,
+                //                    sup_otherA = reader["sup_otherA"] as decimal?,
+                //                    sup_otherB = reader["sup_otherB"] as decimal?,
+                //                    annual_txbl_income = reader["annual_txbl_income"] as decimal?,
+                //                    annual_tax_wheld = reader["annual_tax_wheld"] as decimal?,
+                //                    monthly_tax_due = reader["monthly_tax_due"] as decimal?,
+                //                    tax_rate = reader["tax_rate"] as decimal?,
+                //                    employer_type = reader["employer_type"] as string,
+                //                    foreign_address = reader["foreign_address"] as string,
+                //                    stat_daily_rate = reader["stat_daily_rate"] as decimal?,
+                //                    stat_monthly_rate = reader["stat_monthly_rate"] as decimal?,
+                //                    min_wage_earner = reader["min_wage_earner"] as bool?,
+                //                    tin_employer_prev = reader["tin_employer_prev"] as string,
+                //                    employer_name_prev = reader["employer_name_prev"] as string,
+                //                    employer_add_prev = reader["employer_add_prev"] as string,
+                //                    employer_zip_prev = reader["employer_zip_prev"] as string,
+                //                    remarks = reader["remarks"] as string,
+                //                    substituted = reader["substituted"] as string,
+                //                    jan = reader["jan"] as decimal?,
+                //                    feb = reader["feb"] as decimal?,
+                //                    mar = reader["mar"] as decimal?,
+                //                    apr = reader["apr"] as decimal?,
+                //                    may = reader["may"] as decimal?,
+                //                    jun = reader["jun"] as decimal?,
+                //                    july = reader["july"] as decimal?,
+                //                    aug = reader["aug"] as decimal?,
+                //                    sep = reader["sep"] as decimal?,
+                //                    oct = reader["oct"] as decimal?,
+                //                    nov = reader["nov"] as decimal?,
+                //                    dec = reader["dec"] as decimal?,
+                //                    check_for_descrepancy = reader["check_for_descrepancy"] as bool?,
+                //                    cur_mo = reader["cur_mo"] as int?,
+                //                    prev_mo = reader["prev_mo"] as int?,
+                //                    taxable = reader["taxable"] as bool?
+                //                };
+
+                //                sp_annualtax_hdr_tbl_list.Add(r);
+
+                //            }
+                //        }
+                //    }
+
+                //    connection.Close();
+                //}
+
+                return JSON(new { empType, ddl_year, empl_id, ddl_emp_type, ddl_letter, show_entries, page_value, search_value, sort_value, sort_order, um, excelExportServer, sp_annualtax_hdr_tbl_list }, JsonRequestBehavior.AllowGet);
 
             }
 
@@ -162,7 +308,7 @@ namespace HRIS_ePAccount.Controllers
                 var sp_generate_annualized_tax = db_pacco.sp_generate_annualized_tax(par_payroll_year, par_empl_id).ToList();
                 db_pacco.SaveChanges();
 
-                var sp_tax_prjtd_per_empl_id = db_pacco.sp_annualtax_hdr_tbl_list(par_payroll_year, par_empType,"").ToList().Where(a => a.empl_id == par_empl_id);
+                var sp_tax_prjtd_per_empl_id = db_pacco.sp_annualtax_hdr_tbl_list(par_payroll_year, par_empType, "").ToList().Where(a => a.empl_id == par_empl_id);
 
                 return JSON(new { message = "success", sp_tax_prjtd_per_empl_id }, JsonRequestBehavior.AllowGet);
             }
@@ -177,21 +323,21 @@ namespace HRIS_ePAccount.Controllers
         // Created By : JRV - Created Date : 09/19/2019
         // Description: Populate Employment Type
         //*********************************************************************//
-        //public ActionResult RetrieveEmployeeList(string par_empType, string par_payroll_year) --COMMENT BY MARVIN 2024-08-22
-        //{
-        //    try
-        //    {
-        //        db_pacco.Database.CommandTimeout = int.MaxValue;
-        //        var sp_personnelnames_annualtax_hdr_combolist = db_pacco.sp_personnelnames_annualtax_hdr_combolist(par_empType, par_payroll_year).ToList();
+        public ActionResult RetrieveEmployeeList(string par_empType, string par_payroll_year) //--COMMENT BY MARVIN 2024-08-22
+        {
+            try
+            {
+                db_pacco.Database.CommandTimeout = int.MaxValue;
+                var sp_personnelnames_annualtax_hdr_combolist = db_pacco.sp_personnelnames_combolist_tax_rc(par_payroll_year, par_empType).ToList();
 
-        //        return JSON(new { message = "success", sp_personnelnames_annualtax_hdr_combolist }, JsonRequestBehavior.AllowGet);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return JSON(new { ex.Message }, JsonRequestBehavior.AllowGet);
-        //    }
+                return JSON(new { message = "success", sp_personnelnames_annualtax_hdr_combolist }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { ex.Message }, JsonRequestBehavior.AllowGet);
+            }
 
-        //}
+        }
 
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
@@ -205,13 +351,15 @@ namespace HRIS_ePAccount.Controllers
                 string message = "";
                 var sp_get_actual_tax_counter = db_pacco.sp_get_actual_tax_counter(par_payroll_year, par_empl_id).ToList();
 
-                if (sp_get_actual_tax_counter.Count() > 0) {
+                if (sp_get_actual_tax_counter.Count() > 0)
+                {
                     message = "success";
                 }
-                else {
+                else
+                {
                     message = "fail";
                 }
-                
+
                 //if (sp_annualtax_hdr_tbl_list != null && par_action == "ADD")
                 //{
                 //    message = "fail";
@@ -259,34 +407,34 @@ namespace HRIS_ePAccount.Controllers
 
                 else
                 {
-                    annualtax_hdr_tbl.addl_txbl_comp_prsnt  = data.addl_txbl_comp_prsnt;
-                    annualtax_hdr_tbl.wtax_prev_emplyr      = data.wtax_prev_emplyr;
-                    annualtax_hdr_tbl.ntx_basic_salary      = data.ntx_basic_salary;
-                    annualtax_hdr_tbl.ntx_hol_pay_mwe       = data.ntx_hol_pay_mwe;
-                    annualtax_hdr_tbl.ntx_ot_pay_mwe        = data.ntx_ot_pay_mwe;
-                    annualtax_hdr_tbl.ntx_night_diff_mwe    = data.ntx_night_diff_mwe;
-                    annualtax_hdr_tbl.ntx_hzrd_pay_mwe      = data.ntx_hzrd_pay_mwe;
-                    annualtax_hdr_tbl.txbl_representation   = data.txbl_representation;
-                    annualtax_hdr_tbl.txbl_transportation   = data.txbl_transportation;
-                    annualtax_hdr_tbl.txbl_cola             = data.txbl_cola;
-                    annualtax_hdr_tbl.txbl_fh_allowance     = data.txbl_fh_allowance;
-                    annualtax_hdr_tbl.sup_commission        = data.sup_commission;
-                    annualtax_hdr_tbl.sup_prof_sharing      = data.sup_prof_sharing;
-                    annualtax_hdr_tbl.sup_fi_drctr_fees     = data.sup_fi_drctr_fees;
-                    annualtax_hdr_tbl.employer_type         = data.employer_type;
-                    annualtax_hdr_tbl.foreign_address       = data.foreign_address;
-                    annualtax_hdr_tbl.stat_daily_rate       = data.stat_daily_rate;
-                    annualtax_hdr_tbl.stat_monthly_rate     = data.stat_monthly_rate;
-                    annualtax_hdr_tbl.min_wage_earner       = data.min_wage_earner;
-                    annualtax_hdr_tbl.tin_employer_prev     = data.tin_employer_prev;
-                    annualtax_hdr_tbl.employer_name_prev    = data.employer_name_prev;
-                    annualtax_hdr_tbl.employer_add_prev     = data.employer_add_prev;
-                    annualtax_hdr_tbl.employer_zip_prev     = data.employer_zip_prev;
-                    annualtax_hdr_tbl.substituted           = data.substituted;
+                    annualtax_hdr_tbl.addl_txbl_comp_prsnt = data.addl_txbl_comp_prsnt;
+                    annualtax_hdr_tbl.wtax_prev_emplyr = data.wtax_prev_emplyr;
+                    annualtax_hdr_tbl.ntx_basic_salary = data.ntx_basic_salary;
+                    annualtax_hdr_tbl.ntx_hol_pay_mwe = data.ntx_hol_pay_mwe;
+                    annualtax_hdr_tbl.ntx_ot_pay_mwe = data.ntx_ot_pay_mwe;
+                    annualtax_hdr_tbl.ntx_night_diff_mwe = data.ntx_night_diff_mwe;
+                    annualtax_hdr_tbl.ntx_hzrd_pay_mwe = data.ntx_hzrd_pay_mwe;
+                    annualtax_hdr_tbl.txbl_representation = data.txbl_representation;
+                    annualtax_hdr_tbl.txbl_transportation = data.txbl_transportation;
+                    annualtax_hdr_tbl.txbl_cola = data.txbl_cola;
+                    annualtax_hdr_tbl.txbl_fh_allowance = data.txbl_fh_allowance;
+                    annualtax_hdr_tbl.sup_commission = data.sup_commission;
+                    annualtax_hdr_tbl.sup_prof_sharing = data.sup_prof_sharing;
+                    annualtax_hdr_tbl.sup_fi_drctr_fees = data.sup_fi_drctr_fees;
+                    annualtax_hdr_tbl.employer_type = data.employer_type;
+                    annualtax_hdr_tbl.foreign_address = data.foreign_address;
+                    annualtax_hdr_tbl.stat_daily_rate = data.stat_daily_rate;
+                    annualtax_hdr_tbl.stat_monthly_rate = data.stat_monthly_rate;
+                    annualtax_hdr_tbl.min_wage_earner = data.min_wage_earner;
+                    annualtax_hdr_tbl.tin_employer_prev = data.tin_employer_prev;
+                    annualtax_hdr_tbl.employer_name_prev = data.employer_name_prev;
+                    annualtax_hdr_tbl.employer_add_prev = data.employer_add_prev;
+                    annualtax_hdr_tbl.employer_zip_prev = data.employer_zip_prev;
+                    annualtax_hdr_tbl.substituted = data.substituted;
                     db_pacco.SaveChanges();
                     message = "success";
                 }
-                
+
                 return JSON(new { message }, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
@@ -296,32 +444,190 @@ namespace HRIS_ePAccount.Controllers
 
         }
 
+
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
         // Description: to Generate per Employee
         //*********************************************************************//
 
-        public ActionResult GenerateByEmployee(string par_payroll_year, string par_empl_id, string par_letter, string par_employment) {
+       
+
+        public ActionResult GenerateByEmployee(string par_payroll_year, string par_empl_id, string par_letter, string par_employment)
+        {
 
             try
             {
                 db_pacco.Database.CommandTimeout = int.MaxValue;
+                string month = DateTime.Today.ToString("MM", CultureInfo.InvariantCulture);
                 string message = "";
-                var sp_generate_annualized_tax = db_pacco.sp_generate_annualized_tax(par_payroll_year, par_empl_id).ToList();
-                db_pacco.SaveChanges();
 
-                var sp_annualtax_hdr_tbl_list  = db_pacco.sp_annualtax_hdr_tbl_list(par_payroll_year, par_employment, par_letter).ToList();
-                var sp_annualtax_hdr_tbl_list2 = db_pacco.sp_annualtax_hdr_tbl_list(par_payroll_year, par_employment, par_letter).Where(a => a.empl_id == par_empl_id).FirstOrDefault();
+                using (SqlConnection connection = new SqlConnection(constring))
+                {
+                    connection.Open();
+
+                    using (SqlCommand command = new SqlCommand(@"
+                        SET TEXTSIZE 2147483647;
+                        SET LANGUAGE us_english;
+                        SET DATEFORMAT mdy;
+                        SET DATEFIRST 7;
+                        SET LOCK_TIMEOUT -1;
+                        SET QUOTED_IDENTIFIER ON;
+                        SET ARITHABORT ON;
+                        SET ANSI_NULL_DFLT_ON ON;
+                        SET ANSI_WARNINGS ON;
+                        SET ANSI_PADDING ON;
+                        SET ANSI_NULLS ON;
+                        SET CONCAT_NULL_YIELDS_NULL ON;
+                        SET TRANSACTION ISOLATION LEVEL READ COMMITTED;", connection))
+                    {
+                        command.ExecuteNonQuery();
+                    }
+
+
+
+                    using (SqlCommand command = new SqlCommand("sp_generate_annual_tax_batch_empl_id", connection))
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.Parameters.AddWithValue("@p_payroll_year", par_payroll_year);
+                        command.Parameters.AddWithValue("@p_employment_type", par_employment);
+                        command.Parameters.AddWithValue("@p_empl_id", par_empl_id);
+                        command.CommandTimeout = int.MaxValue;
+
+                        command.ExecuteNonQuery();
+                    }
+
+                    connection.Close();
+                }
+
+                List<sp_annualtax_hdr_tbl_list_wtaxpmos_Result> sp_annualtax_hdr_tbl_list = new List<sp_annualtax_hdr_tbl_list_wtaxpmos_Result>();
+                using (SqlConnection connection = new SqlConnection(constring))
+                {
+                    connection.Open();
+
+                    using (SqlCommand command = new SqlCommand(@"
+                        SET TEXTSIZE 2147483647;
+                        SET LANGUAGE us_english;
+                        SET DATEFORMAT mdy;
+                        SET DATEFIRST 7;
+                        SET LOCK_TIMEOUT -1;
+                        SET QUOTED_IDENTIFIER ON;
+                        SET ARITHABORT ON;
+                        SET ANSI_NULL_DFLT_ON ON;
+                        SET ANSI_WARNINGS ON;
+                        SET ANSI_PADDING ON;
+                        SET ANSI_NULLS ON;
+                        SET CONCAT_NULL_YIELDS_NULL ON;
+                        SET TRANSACTION ISOLATION LEVEL READ COMMITTED;", connection))
+                    {
+                        command.ExecuteNonQuery();
+                    }
+
+                    using (var conn = new SqlConnection(constring))
+                    using (var cmd = new SqlCommand("sp_annualtax_hdr_tbl_list_wtaxpmos", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new SqlParameter("@p_payroll_year", SqlDbType.VarChar, 4) { Value = par_payroll_year });
+                        cmd.Parameters.Add(new SqlParameter("@p_employment_type", SqlDbType.VarChar, 2) { Value = par_employment });
+                        cmd.Parameters.Add(new SqlParameter("@p_letter", SqlDbType.VarChar, 1) { Value = par_letter ?? "" });
+
+                        conn.Open();
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                var r = new sp_annualtax_hdr_tbl_list_wtaxpmos_Result
+                                {
+                                    payroll_year = reader["payroll_year"] as string,
+                                    empl_id = reader["empl_id"] as string,
+                                    employee_name = reader["employee_name"] as string,
+                                    employment_type = reader["employment_type"] as string,
+                                    account_id_nbr_ref = reader["account_id_nbr_ref"] as string,
+                                    employmenttype_description = reader["employmenttype_description"] as string,
+                                    position_title1 = reader["position_title1"] as string,
+                                    addl_txbl_comp_prsnt = reader["addl_txbl_comp_prsnt"] as decimal?,
+                                    annual_tax_due = reader["annual_tax_due"] as decimal?,
+                                    wtax_prsnt_emplyr = reader["wtax_prsnt_emplyr"] as decimal?,
+                                    wtax_prev_emplyr = reader["wtax_prev_emplyr"] as decimal?,
+                                    ntx_basic_salary = reader["ntx_basic_salary"] as decimal?,
+                                    ntx_hol_pay_mwe = reader["ntx_hol_pay_mwe"] as decimal?,
+                                    ntx_ot_pay_mwe = reader["ntx_ot_pay_mwe"] as decimal?,
+                                    ntx_night_diff_mwe = reader["ntx_night_diff_mwe"] as decimal?,
+                                    ntx_hzrd_pay_mwe = reader["ntx_hzrd_pay_mwe"] as decimal?,
+                                    ntx_13th_14th = reader["ntx_13th_14th"] as decimal?,
+                                    ntx_de_minimis = reader["ntx_de_minimis"] as decimal?,
+                                    ntx_gsis_phic_hdmf = reader["ntx_gsis_phic_hdmf"] as decimal?,
+                                    ntx_salaries_oth = reader["ntx_salaries_oth"] as decimal?,
+                                    txbl_basic_salary = reader["txbl_basic_salary"] as decimal?,
+                                    txbl_representation = reader["txbl_representation"] as decimal?,
+                                    txbl_transportation = reader["txbl_transportation"] as decimal?,
+                                    txbl_cola = reader["txbl_cola"] as decimal?,
+                                    txbl_fh_allowance = reader["txbl_fh_allowance"] as decimal?,
+                                    txbl_otherA = reader["txbl_otherA"] as decimal?,
+                                    txbl_otherB = reader["txbl_otherB"] as decimal?,
+                                    sup_commission = reader["sup_commission"] as decimal?,
+                                    sup_prof_sharing = reader["sup_prof_sharing"] as decimal?,
+                                    sup_fi_drctr_fees = reader["sup_fi_drctr_fees"] as decimal?,
+                                    sup_13th_14th = reader["sup_13th_14th"] as decimal?,
+                                    sup_hzrd_pay = reader["sup_hzrd_pay"] as decimal?,
+                                    sup_ot_pay = reader["sup_ot_pay"] as decimal?,
+                                    sup_otherA = reader["sup_otherA"] as decimal?,
+                                    sup_otherB = reader["sup_otherB"] as decimal?,
+                                    annual_txbl_income = reader["annual_txbl_income"] as decimal?,
+                                    annual_tax_wheld = reader["annual_tax_wheld"] as decimal?,
+                                    monthly_tax_due = reader["monthly_tax_due"] as decimal?,
+                                    tax_rate = reader["tax_rate"] as decimal?,
+                                    employer_type = reader["employer_type"] as string,
+                                    foreign_address = reader["foreign_address"] as string,
+                                    stat_daily_rate = reader["stat_daily_rate"] as decimal?,
+                                    stat_monthly_rate = reader["stat_monthly_rate"] as decimal?,
+                                    min_wage_earner = reader["min_wage_earner"] as bool?,
+                                    tin_employer_prev = reader["tin_employer_prev"] as string,
+                                    employer_name_prev = reader["employer_name_prev"] as string,
+                                    employer_add_prev = reader["employer_add_prev"] as string,
+                                    employer_zip_prev = reader["employer_zip_prev"] as string,
+                                    remarks = reader["remarks"] as string,
+                                    substituted = reader["substituted"] as string,
+                                    jan = reader["jan"] as decimal?,
+                                    feb = reader["feb"] as decimal?,
+                                    mar = reader["mar"] as decimal?,
+                                    apr = reader["apr"] as decimal?,
+                                    may = reader["may"] as decimal?,
+                                    jun = reader["jun"] as decimal?,
+                                    july = reader["july"] as decimal?,
+                                    aug = reader["aug"] as decimal?,
+                                    sep = reader["sep"] as decimal?,
+                                    oct = reader["oct"] as decimal?,
+                                    nov = reader["nov"] as decimal?,
+                                    dec = reader["dec"] as decimal?,
+                                    check_for_descrepancy = reader["check_for_descrepancy"] as bool?,
+                                    cur_mo = reader["cur_mo"] as int?,
+                                    prev_mo = reader["prev_mo"] as int?,
+                                    taxable = reader["taxable"] as bool?,
+                                    hr_tax_due = reader["hr_tax_due"] as decimal?,
+                                    hr_tax_rate = reader["hr_tax_rate"] as decimal?,
+                                    cnt_pnia = reader["cnt_pnia"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["cnt_pnia"])
+                                };
+
+                                sp_annualtax_hdr_tbl_list.Add(r);
+                            }
+                        }
+                    }
+
+                    connection.Close();
+                }
+
+                var sp_annualtax_hdr_tbl_list2 = sp_annualtax_hdr_tbl_list.Where(a => a.empl_id == par_empl_id).FirstOrDefault();
                 message = "success";
-                return JSON(new { message, sp_annualtax_hdr_tbl_list, sp_annualtax_hdr_tbl_list2  }, JsonRequestBehavior.AllowGet);
+                return JSON(new { message, sp_annualtax_hdr_tbl_list, sp_annualtax_hdr_tbl_list2 }, JsonRequestBehavior.AllowGet);
             }
 
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return JSON(new { ex.Message }, JsonRequestBehavior.AllowGet);
             }
         }
 
+        
 
         ////*********************************************************************//
         //// Created By : JRV - Created Date : 09/19/2019
@@ -349,7 +655,7 @@ namespace HRIS_ePAccount.Controllers
                     message = "success";
                 }
                 db_pacco.SaveChanges();
-                return JSON( message, JsonRequestBehavior.AllowGet);
+                return JSON(message, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
             {
@@ -357,27 +663,27 @@ namespace HRIS_ePAccount.Controllers
             }
 
         }
-        
+
 
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
         // Description : User Access On Page 
         //*********************************************************************//
         public ActionResult PreviousValuesonPage_cBIRAnnualizedTax
-            (string  par_year          
-             ,string par_tax_due       
-             ,string par_tax_rate      
-             ,string par_empl_id        
-             ,string par_emp_type      
-             ,string par_emp_type_descr
-             ,string par_letter        
-             ,string par_show_entries  
-             ,string par_page_nbr      
-             ,string par_search        
-             ,string par_sort_value
-             ,string par_sort_order
-             ,string par_position
-            )   
+            (string par_year
+             , string par_tax_due
+             , string par_tax_rate
+             , string par_empl_id
+             , string par_emp_type
+             , string par_emp_type_descr
+             , string par_letter
+             , string par_show_entries
+             , string par_page_nbr
+             , string par_search
+             , string par_sort_value
+             , string par_sort_order
+             , string par_position
+            )
         {
 
             Session["history_page"] = Request.UrlReferrer.ToString();
@@ -400,8 +706,22 @@ namespace HRIS_ePAccount.Controllers
 
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
+        // UPDATED By : MARVIN - UPDATED Date : 01/28/2026
         // Description: Populate Employment Type
         //*********************************************************************//
+
+        // Add this helper inside the `cBIRAnnualizedTaxController` class (near other helpers)
+        private bool ReaderHasColumn(System.Data.IDataRecord reader, string columnName)
+        {
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                if (reader.GetName(i).Equals(columnName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        // Modified SelectEmploymentType: uses a safe check for `cnt_pnia`
         public ActionResult SelectEmploymentType(string par_empType, string par_year, string par_letter)
         {
             try
@@ -409,10 +729,11 @@ namespace HRIS_ePAccount.Controllers
                 db_pacco.Database.CommandTimeout = int.MaxValue;
                 if (par_letter == null)
                 { par_letter = ""; }
-                var sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list(par_year, par_empType, par_letter).ToList();
-                var sp_prcmonitor_tbl = db_pacco.sp_prcmonitor_tbl(par_year,"" , par_empType).ToList();
 
-                return JSON(new { sp_annualtax_hdr_tbl_list, sp_prcmonitor_tbl }, JsonRequestBehavior.AllowGet);
+                var sp_annualtax_hdr_tbl_list_wtaxpmos = db_pacco.sp_annualtax_hdr_tbl_list_wtaxpmos(par_year, par_empType, "").ToList();
+                var sp_prcmonitor_tbl = db_pacco.sp_prcmonitor_tbl(par_year, "", par_empType).ToList();
+
+                return JSON(new { sp_annualtax_hdr_tbl_list_wtaxpmos, sp_prcmonitor_tbl }, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
             {
@@ -420,6 +741,169 @@ namespace HRIS_ePAccount.Controllers
             }
 
         }
+        public ActionResult refreshdatalist(string par_empType, string par_year, string par_letter)
+        {
+            try
+            {
+                db_pacco.Database.CommandTimeout = int.MaxValue;
+                if (par_letter == null)
+                { par_letter = ""; }
+
+                
+                var sp_annualtax_hdr_tbl_list_wtaxpmos = db_pacco.sp_annualtax_hdr_tbl_list_wtaxpmos(par_year, par_empType, "").ToList();
+                var sp_prcmonitor_tbl = db_pacco.sp_prcmonitor_tbl(par_year, "", par_empType).ToList();
+
+                return JSON(new { sp_annualtax_hdr_tbl_list_wtaxpmos, sp_prcmonitor_tbl }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+
+        }
+
+        public ActionResult runPNIA()
+        {
+            bool success = false;
+            string message = "";
+            try
+            {
+                
+                using (SqlConnection conn = new SqlConnection(constring))
+                {
+                    conn.Open();
+
+                    using (SqlCommand cmd = new SqlCommand("HRIS_ACT.dbo.sp_generate_payroll_not_in_annual_dtl", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.AddWithValue("@p_payroll_year", DateTime.Now.Year.ToString());
+                        cmd.Parameters.AddWithValue("@p_empl_id", "");
+                        var res_d = new SqlParameter("@result_value", SqlDbType.Char, 1) { Direction = ParameterDirection.Output };
+                        var msg_d = new SqlParameter("@result_msg", SqlDbType.VarChar, 500) { Direction = ParameterDirection.Output };
+                        cmd.Parameters.Add(res_d);
+                        cmd.Parameters.Add(msg_d);
+
+                        cmd.CommandTimeout = int.MaxValue; // ensure enough time
+                        cmd.ExecuteNonQuery();
+
+                        success = res_d.Value.ToString() == "Y";
+                        message = msg_d.Value.ToString();
+                    }
+
+                    if(!success)
+                    {
+                        throw new Exception("Error:" + message);
+                    }
+
+                    return Json(new { success = success,message = message}, JsonRequestBehavior.AllowGet);
+                }
+                
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { success = false, message =  ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+
+        }
+
+
+        //*********************************************************************//
+        // Created By : Marvin Olita - Created Date : 08/28/2025
+        // Description: CHECK TAX VALUES
+        public ActionResult Check_Tax(string par_payroll_year, string par_empl_id)
+        {
+            try
+            {
+                List<sp_check_annualized_tax_dtl_Result> sp_check_annualized_tax_dtl = new List<sp_check_annualized_tax_dtl_Result>();
+                using (SqlConnection connection = new SqlConnection(constring))
+                {
+                    connection.Open();
+
+                    using (SqlCommand command = new SqlCommand(@"
+                        SET TEXTSIZE 2147483647;
+                        SET LANGUAGE us_english;
+                        SET DATEFORMAT mdy;
+                        SET DATEFIRST 7;
+                        SET LOCK_TIMEOUT -1;
+                        SET QUOTED_IDENTIFIER ON;
+                        SET ARITHABORT ON;
+                        SET ANSI_NULL_DFLT_ON ON;
+                        SET ANSI_WARNINGS ON;
+                        SET ANSI_PADDING ON;
+                        SET ANSI_NULLS ON;
+                        SET CONCAT_NULL_YIELDS_NULL ON;
+                        SET TRANSACTION ISOLATION LEVEL READ COMMITTED;", connection))
+                    {
+                        command.ExecuteNonQuery();
+                    }
+
+                    using (var conn = new SqlConnection(constring))
+                    using (var cmd = new SqlCommand("sp_check_annualized_tax_dtl", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new SqlParameter("@p_payroll_year", SqlDbType.VarChar, 4) { Value = par_payroll_year });
+                        cmd.Parameters.Add(new SqlParameter("@p_empl_id", SqlDbType.VarChar, 10) { Value = par_empl_id });
+
+
+                        conn.Open();
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                var r = new sp_check_annualized_tax_dtl_Result
+                                {
+                                    payrolltemplate_code = reader["payrolltemplate_code"] as string,
+                                    voucher_nbr = reader["voucher_nbr"] as string,
+                                    payroll_month = reader["payroll_month"] as string,
+                                    remarks = reader["remarks"] as string,
+                                    basic_sal = reader["basic_sal"] as decimal?,
+                                    phic_share = reader["phic_share"] as decimal?,
+                                    hazard_pay = reader["hazard_pay"] as decimal?,
+                                    subsistence_allowance = reader["subsistence_allowance"] as decimal?,
+                                    overtime = reader["overtime"] as decimal?,
+                                    oth = reader["oth"] as decimal?,
+                                    taxable13th = reader["taxable13th"] as decimal?,
+                                    nontaxable13th = reader["nontaxable13th"] as decimal?,
+                                    deminimis = reader["deminimis"] as decimal?,
+                                    sal_oth = reader["sal_oth"] as decimal?,
+                                    nontaxable_oth = reader["nontaxable_oth"] as decimal?,
+                                    gsis_ps = reader["gsis_ps"] as decimal?,
+                                    hdmf_ps = reader["hdmf_ps"] as decimal?,
+                                    phic_ps = reader["phic_ps"] as decimal?,
+                                    wtax_amt = reader["wtax_amt"] as decimal?,
+                                    gross_income = reader["gross_income"] as decimal?,
+                                    nontaxable_income = reader["nontaxable_income"] as decimal?,
+                                    taxable_income = reader["taxable_income"] as decimal?,
+                                    tax_due = reader["tax_due"] as decimal?,
+                                    tax_withheld = reader["tax_withheld"] as decimal?,
+                                    tax_payable = reader["tax_payable"] as decimal?,
+                                    no_of_installment = reader["no_of_installment"] as int?,
+                                    month13th_other = reader["month13th_other"] as decimal?,
+                                    DE_minimis = reader["DE_minimis"] as decimal?,
+                                    gsis_hdmf_phic = reader["gsis_hdmf_phic"] as decimal?,
+                                    salaries_oth = reader["salaries_oth"] as decimal?,
+                                    basic_salary = reader["basic_salary"] as decimal?
+
+                                };
+
+                                sp_check_annualized_tax_dtl.Add(r);
+                            }
+                        }
+                    }
+
+                    connection.Close();
+                }
+
+
+                return JSON(new { sp_check_annualized_tax_dtl }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return JSON(new { ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+
+        }
+
 
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
@@ -432,8 +916,8 @@ namespace HRIS_ePAccount.Controllers
                 db_pacco.Database.CommandTimeout = int.MaxValue;
                 if (par_letter == null)
                 { par_letter = ""; }
-                var sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list(par_year, par_empType, par_letter).ToList();
-
+                var sp_annualtax_hdr_tbl_list = db_pacco.sp_annualtax_hdr_tbl_list_wtaxpmos(par_year, par_empType, par_letter).ToList();
+                HttpContext.Session["sp_annualtax_hdr_tbl_list"] = sp_annualtax_hdr_tbl_list;
                 return JSON(new { sp_annualtax_hdr_tbl_list }, JsonRequestBehavior.AllowGet);
             }
             catch (Exception ex)
@@ -490,7 +974,7 @@ namespace HRIS_ePAccount.Controllers
         ////*********************************************************************//
         public ActionResult ReportCount(string par_payroll_year, string par_empl_id, string par_period_from, string par_period_to)
         {
-            
+
             Session["history_page"] = Request.UrlReferrer.ToString();
             var reportcount = db_pacco.sp_annualtax_hdr_tbl_rep(par_payroll_year, par_empl_id).ToList();
             return JSON(new { reportcount }, JsonRequestBehavior.AllowGet);
@@ -721,7 +1205,7 @@ namespace HRIS_ePAccount.Controllers
             {
 
                 db_pacco.Database.CommandTimeout = int.MaxValue;
-                
+
                 string message = "";
                 decimal start_row = 2;
                 decimal c_start_row_i = start_row;
@@ -729,19 +1213,19 @@ namespace HRIS_ePAccount.Controllers
                 {
 
                     var sp_extract_annualized_tax = db_pacco.sp_extract_annualized_tax_forPHP(par_payroll_year, par_empType).ToList();
-                   
+
                     message = "success";
-                    return JSON(new { message, sp_extract_annualized_tax}, JsonRequestBehavior.AllowGet);
+                    return JSON(new { message, sp_extract_annualized_tax }, JsonRequestBehavior.AllowGet);
                 }
 
                 else
                 {
 
                     var sp_extract_annualized_tax = db_pacco.sp_extract_annualized_tax_bir_forPHP(par_payroll_year, par_empType).ToList();
-                   
+
                     message = "success";
 
-                    return JSON(new { message, sp_extract_annualized_tax}, JsonRequestBehavior.AllowGet);
+                    return JSON(new { message, sp_extract_annualized_tax }, JsonRequestBehavior.AllowGet);
                 }
 
             }
@@ -752,6 +1236,269 @@ namespace HRIS_ePAccount.Controllers
 
         }
 
-    }   
+        public ActionResult payroll_not_in_annualtax(string par_payroll_year, string par_empl_id)
+        {
 
+            try
+            {
+
+                db_pacco.Database.CommandTimeout = int.MaxValue;
+
+                var dataset = db_pacco.payroll_not_in_annual_dtl.Where(a => a.payroll_year == par_payroll_year && a.empl_id == par_empl_id).ToList();
+                var tag = 1;
+                return JSON(new { tag, dataset }, JsonRequestBehavior.AllowGet);
+
+            }
+            catch (Exception ex)
+            {
+                var tag = 0;
+                return JSON(new { ex.Message, tag }, JsonRequestBehavior.AllowGet);
+            }
+
+        }
+        public ActionResult Get_Generation_Status_List(string payroll_year, string employment_type)
+        {
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(constring))
+                {
+                    conn.Open();
+                    bool jobIsRunning = false;
+
+                    string checkJobSql = @"
+                        SELECT TOP 1 1
+                        FROM msdb.dbo.sysjobactivity ja
+                        JOIN msdb.dbo.sysjobs j ON ja.job_id = j.job_id
+                        WHERE j.name = @jobName
+                          AND ja.start_execution_date IS NOT NULL
+                          AND ja.stop_execution_date IS NULL;
+                    ";
+
+                    using (SqlCommand cmdCheck = new SqlCommand(checkJobSql, conn))
+                    {
+                        cmdCheck.Parameters.AddWithValue("@jobName", "SQL_JOB_WITH_ERRORS_REGENERATE");
+                        var check_result = cmdCheck.ExecuteScalar();
+                        jobIsRunning = (check_result != null); // true if job is running
+                    }
+                    // 2️⃣ Call stored procedure manually
+                    List<object> result = new List<object>();
+
+                    using (SqlCommand cmd = new SqlCommand("sp_get_tax_empl_dtl_hdr_generate_status", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+
+                        cmd.Parameters.AddWithValue("@payroll_year", payroll_year);
+                        cmd.Parameters.AddWithValue("@employment_type", employment_type);
+
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                // Adjust column names based on your SP result
+                                result.Add(new
+                                {
+                                    empl_id = reader["empl_id"],
+                                    employee_name = reader["employee_name"],
+                                    batch_id = reader["batch_id"],
+                                    dtl_status = reader["dtl_status"],
+                                    dtl_generated_datetime = reader["dtl_generated_datetime"],
+                                    hdr_status_or_error = reader["hdr_status_or_error"],
+                                    hdr_generated_datetime = reader["hdr_generated_datetime"],
+                                    dtl_to_hdr_seconds = reader["dtl_to_hdr_seconds"],
+                                    dtl_loop_interval_seconds = reader["dtl_loop_interval_seconds"],
+                                    latest_error_msg = reader["latest_error_msg"]
+                                });
+                            }
+                        }
+                    }
+
+                    return Json(new
+                    {
+                        icon = "success",
+                        jobIsRunning = jobIsRunning,
+                        result = result
+                    }, JsonRequestBehavior.AllowGet);
+                }
+                
+
+                
+            }
+            catch (Exception ex)
+            {
+                return Json(new { icon = "error", error = ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        public ActionResult StartAnnualTaxJob(string payrollYear, string employmentType, List<generateList> datalist, bool errorsOnly)
+        {
+            try
+            {
+                // 1️⃣ Generate batch date in YYYYMMDD format
+                string dateConcat = DateTime.Now.Year.ToString()
+                    + DateTime.Now.Month.ToString("D2")
+                    + DateTime.Now.Day.ToString("D2");
+
+                using (SqlConnection conn = new SqlConnection(constring))
+                {
+                    conn.Open();
+
+                    
+
+                   
+
+                    // 4️⃣ Check if the SQL Agent job is already running
+                    bool jobIsRunning = false;
+
+                    string checkJobSql = @"
+                        SELECT TOP 1 1
+                        FROM msdb.dbo.sysjobactivity ja
+                        JOIN msdb.dbo.sysjobs j ON ja.job_id = j.job_id
+                        WHERE j.name = @jobName
+                         AND ja.session_id = (
+                                SELECT TOP 1 session_id 
+                                FROM msdb.dbo.syssessions 
+                                ORDER BY agent_start_date DESC
+                            )
+                          AND ja.start_execution_date IS NOT NULL
+                          AND ja.stop_execution_date IS NULL;
+                    ";
+
+                    using (SqlCommand cmdCheck = new SqlCommand(checkJobSql, conn))
+                    {
+                        cmdCheck.Parameters.AddWithValue("@jobName", "SQL_JOB_WITH_ERRORS_REGENERATE");
+                        var result = cmdCheck.ExecuteScalar();
+                        jobIsRunning = (result != null); // true if job is running
+                    }
+
+                    if (!jobIsRunning)
+                    {
+                        // 3️⃣ Convert input list to DataTable
+                        var dt = ConvertToDataTable(datalist);
+
+                        // 4️⃣ Delete existing rows for this employment_type only
+                        using (var cmdDelete = new SqlCommand("DELETE FROM dbo.annual_tax_job_params WHERE employment_type = @employment_type", conn))
+                        {
+                            cmdDelete.Parameters.AddWithValue("@employment_type", employmentType);
+                            cmdDelete.ExecuteNonQuery();
+                        }
+
+                        // 5️⃣ Bulk copy to annual_tax_job_params
+                        using (var bulkCopy = new SqlBulkCopy(conn))
+                        {
+                            bulkCopy.DestinationTableName = "dbo.annual_tax_job_params";
+                            bulkCopy.ColumnMappings.Add("empl_id", "empl_id");
+                            bulkCopy.ColumnMappings.Add("payroll_year", "payroll_year");
+                            bulkCopy.ColumnMappings.Add("employment_type", "employment_type");
+                            bulkCopy.ColumnMappings.Add("processed", "processed");
+
+                            bulkCopy.WriteToServer(dt);
+                        }
+                        // 6️⃣ Start SQL Agent job asynchronously
+                        using (SqlCommand cmdJob = new SqlCommand("msdb.dbo.sp_start_job", conn))
+                        {
+                            cmdJob.CommandType = CommandType.StoredProcedure;
+                            cmdJob.Parameters.AddWithValue("@job_name", "SQL_JOB_WITH_ERRORS_REGENERATE");
+                            cmdJob.ExecuteNonQuery();
+                        }
+
+                        // 2️⃣ Delete old batch rows if errorsOnly == false
+                        if (!errorsOnly)
+                        {
+                            string deleteSql = @"
+                                            DELETE FROM generate_tax_empl_dtl_success_tbl WHERE LEFT(batch_id,8) = @batchId AND employment_type = @employment_type;
+                                            DELETE FROM generate_tax_empl_hdr_success_tbl WHERE LEFT(batch_id,8) = @batchId AND employment_type = @employment_type;
+                                            DELETE FROM generate_tax_errors_tbl WHERE LEFT(batch_id,8) = @batchId;
+                                        ";
+
+                            using (SqlCommand cmdDelete = new SqlCommand(deleteSql, conn))
+                            {
+                                cmdDelete.Parameters.AddWithValue("@batchId", dateConcat);
+                                cmdDelete.Parameters.AddWithValue("@employment_type", employmentType);
+                                int rowsDeleted = cmdDelete.ExecuteNonQuery();
+
+                            }
+                        }
+                    }
+                    else
+                    {
+                        throw new Exception("Job request is denied because there is a job request already running. Please wait for the current job to finish.");
+                    }
+
+                }
+
+                return Json(new { success = true, message = "Job started in background. You can continue using the app." },
+                            JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+       
+
+        //*********************************************************************//
+        // Created By : JRV - Created Date : 03/15/2026
+        // Description: Save job params when user selects payroll year + employment type.
+        //              Deletes the existing record for the same employment_type then
+        //              inserts a fresh row so the SQL Agent job sees the latest selection.
+        //*********************************************************************//
+        public ActionResult SaveJobParams(string par_payroll_year, string par_employment_type)
+        {
+            try
+            {
+                string userId = Session["user_id"]?.ToString() ?? "";
+
+                using (SqlConnection conn = new SqlConnection(constring))
+                {
+                    conn.Open();
+
+                    using (SqlCommand cmdTrunc = new SqlCommand(
+                        "TRUNCATE TABLE dbo.rece_tax_gen_job_params", conn))
+                    {
+                        cmdTrunc.ExecuteNonQuery();
+                    }
+
+                    using (SqlCommand cmdIns = new SqlCommand(@"
+                        INSERT INTO dbo.rece_tax_gen_job_params
+                            (payroll_year, employment_type, user_id, created_dttm)
+                        VALUES
+                            (@payroll_year, @employment_type, @user_id, GETDATE())", conn))
+                    {
+                        cmdIns.Parameters.AddWithValue("@payroll_year",     par_payroll_year);
+                        cmdIns.Parameters.AddWithValue("@employment_type",  par_employment_type);
+                        cmdIns.Parameters.AddWithValue("@user_id",          userId);
+                        cmdIns.ExecuteNonQuery();
+                    }
+                }
+
+                return Json(new { message = "success" }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { message = "error", error = ex.Message }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        private DataTable ConvertToDataTable(List<generateList> datalist)
+        {
+            var table = new DataTable();
+            table.Columns.Add("empl_id", typeof(string));
+            table.Columns.Add("payroll_year", typeof(string));
+            table.Columns.Add("employment_type", typeof(string));
+            table.Columns.Add("processed", typeof(bool));
+
+            foreach (var item in datalist)
+            {
+                table.Rows.Add(item.empl_id, item.payroll_year, item.employment_type, item.processed);
+            }
+
+            return table;
+        }
+
+
+
+    }
+
+   
 }

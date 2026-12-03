@@ -50,11 +50,16 @@ namespace HRIS_ePAccount.Models
         public Nullable<decimal> p_other_loan2 { get; set; }
         public Nullable<decimal> p_other_loan1 { get; set; }
         public Nullable<decimal> p_other_loan3 { get; set; }
+        public decimal gfaleducnl_ln { get; set; }
+        public decimal mpl_lite_ln { get; set; }
         public string empl_id { get; set; }
         public string voucher_nbr { get; set; }
         public Nullable<decimal> p_gsis_ehp { get; set; }
         public Nullable<decimal> p_gsis_hip { get; set; }
         public Nullable<decimal> p_gsis_addl_ins { get; set; }
+        public Nullable<decimal> gsel { get; set; }
+        public Nullable<decimal> lrp { get; set; }
+        public Nullable<decimal> ebike_ln { get; set; }
         public string remittance_status_order { get; set; }
         public string due_month { get; set; }
         public string organization_name { get; set; }

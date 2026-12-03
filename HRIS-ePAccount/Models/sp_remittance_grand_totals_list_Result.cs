@@ -86,5 +86,10 @@ namespace HRIS_ePAccount.Models
         public string override_amount_ps { get; set; }
         public string payroll_amount { get; set; }
         public string uploaded_amount { get; set; }
+        public string gfaleducnl_ln { get; set; }
+        public string mpl_lite_ln { get; set; }
+        public string gsel { get; set; }
+        public string lrp { get; set; }
+        public string ebike_ln { get; set; }
     }
 }

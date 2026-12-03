@@ -14,10 +14,8 @@ namespace HRIS_ePAccount.Models
     public partial class sp_payrollemployee_tax_hdr_tbl_list_ne_Result
     {
         public string empl_id { get; set; }
-        public string employee_name { get; set; }
         public string employment_type { get; set; }
         public string employment_type_descr { get; set; }
-        public string position_title1 { get; set; }
         public string effective_date { get; set; }
         public string bir_class { get; set; }
         public string bir_class_descr { get; set; }

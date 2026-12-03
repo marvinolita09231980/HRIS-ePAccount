@@ -46,5 +46,6 @@ namespace HRIS_ePAccount.Models
         public string other_amount5 { get; set; }
         public Nullable<System.DateTime> payroll_period_from { get; set; }
         public Nullable<System.DateTime> payroll_period_to { get; set; }
+        public string remarks { get; set; }
     }
 }

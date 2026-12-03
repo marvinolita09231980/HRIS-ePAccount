@@ -646,7 +646,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
 
     var FETCH_DATA = function (nbr)
     {
-
+        
         try
         {
             var dtl = [];
@@ -670,7 +670,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
                 dtl = rel
                 s.corrent_row  = rel
             }
-
+            console.log(dtl[0])
             var t = dtl[0].doc_status.substring(0, 1)
 
             if ((dtl[0].rcvd_req_doc == 1 || dtl[0].rlsd_req_doc == 1)) {
@@ -715,7 +715,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
                 }
             }
            
-
+           
             if (t == "V")
             {
                 s.list_type     = "V"
@@ -822,6 +822,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
         }
         catch (e)
         {
+            console.log(e)
             FetchDataAgain();
         }
     }
@@ -1075,8 +1076,10 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
         s.allow_return              = false
     }
 
+
     function SaveRoute(dt)
     {
+        
         var nextroute = ""
         s.temp_date_front = $("#dttm").val().trim()
 
@@ -1100,11 +1103,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
             //nextroute = s.data_vl[0].rlsd_retd_2_route_ctrl_nbr
             nextroute = s.data_vl[0].vlt_code
         }
-        //Added by Joseph M. Tombo JR 10-21-2021
-        $("button#rlsd").prop('disabled', true);
-        $("button#rcvd").prop('disabled', true);
-        $("button#retd").prop('disabled', true);
-
+       
         h.post("../cPayDocTrk/sp_document_tracking_nbrs_tbl_update", { det: s.data_vl[0], dt: dt, doc_nbr_show: s.doc_nbr_show }).then(function (d)
         {
             if (d.data.message == "success")
@@ -1119,8 +1118,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
                         , nextroute  : nextroute
                     }).then(function (d) 
                     {
-                        if (d.data.icon == "success")
-                        {
+                        if (d.data.icon == "success") {
 
                             //Added by Joseph M. Tombo JR 10-21-2021
                             $("button#rlsd").prop('disabled', false);
@@ -1132,20 +1130,17 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
                             //s.ToRelease_Data_orig = d.data.ToRelease;
 
                             //Added By: Joseph M. Tombo Jr. 12-15-2020 if refresh flag is Y then it will refresh all the table source
-                            if (d.data.refresh_grid == "Y")
-                            {
+                            if (d.data.refresh_grid == "Y") {
                                 s.ToRelease_Data_orig = d.data.ToRelease;
                                 s.ToRecieve_Data_orig = d.data.ToReceive;
                             }
-                            else if (s.a_flag == "V")
-                            {
+                            else if (s.a_flag == "V") {
 
                                 s.ToRecieve_Data_orig = s.ToRecieve_Data_orig.delete2(s.doc_ctrl_nbr);
                                 s.ToRelease_Data_orig.push(initRelease_object(s.data_vl[0]));
 
                             }
-                            else
-                            {
+                            else {
                                 s.ToRelease_Data_orig = s.ToRelease_Data_orig.delete2(s.doc_ctrl_nbr);
                             }
 
@@ -1161,7 +1156,27 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
                             //s.total_count_released = d.data.ToRelease.length
                             s.ToRecieve_Data.refreshTable('ToRecieve_Table', '');
                             s.ToRelease_Data.refreshTable('ToRelease_Table', '');
+                            //var vlt_code = dt
+                            //if()
+                            h.post("../cPayDocTrk/RefreshPayrollRegistryInfo3",
+                                {
+                                      payroll_year          : s.data_vl[0]
+                                    , payroll_registry_nbr  : dt
 
+                            }).then(function (rf) {
+                                toastr.options = {
+                                    closeButton   : true,
+                                    progressBar   : true,
+                                    newestOnTop   : true,
+                                    timeOut       : 3000,
+                                    positionClass : "toast-top-right"
+                                };
+                                if (rf.data.result_value == "Y") {
+                                    toastr.success(rf.data.result_msg, "Success");
+                                } else {
+                                    toastr.error(rf.data.result_msg, "Error");
+                                }
+                            })
                             swal(d.data.message, { icon: "success", });
                             ClearDocInfoFields();
                             resetModal()
@@ -1182,7 +1197,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
 
     s.ReceiveRoute = function (D)
     {
-      
+        $("button#rcvd").prop('disabled', true);
         cs.spinnerAdd("btn_rcvd", "fa-backward")
         var date_dttm       = ""
         s.a_flag            = 'V'
@@ -1368,6 +1383,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
     ////for btn_release ng-click 
     s.ReleaseRoute = function (D)
     {
+        $("button#rlsd").prop('disabled', true);
         cs.spinnerAdd("btn_rlsd", "fa-forward")
         var vnbr    = "";
         var cfonbr  = "";
@@ -1594,6 +1610,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
     //for btn_return ng-click 
     s.ReturnRoute = function (D)
     {
+        $("button#retd").prop('disabled', true);
         cs.spinnerAdd("btn_retd", "fa-times")
         if (s.show_return_btn == false)
         {
@@ -2820,6 +2837,16 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
             case "610":  //	Other Claims / Refund v2	RE
             case "611":  //	Other Claims / Refund v2	CE
             case "612":  //	Other Claims / Refund v2	JO
+                var emp_type = "";
+                if ($('#ddl_reports option:selected').val().trim() == "610") {
+                    emp_type = "RE";
+                }
+                if ($('#ddl_reports option:selected').val().trim() == "611") {
+                    emp_type = "CE";
+                }
+                if ($('#ddl_reports option:selected').val().trim() == "612") {
+                    emp_type = "JO";
+                }
                 sp         = "voucher_dtl_oth_claims_tbl_rep2";
                 parameters = "par_payroll_year," + s.txtb_payroll_year + ",par_payroll_month," + s.txtb_payroll_month + ",par_voucher_ctrl_nbr," + s.txtb_ctrl_no + ",par_payrolltemplate_code," + $('#ddl_reports option:selected').val() + ",par_employment_type," + emp_type;
                 ReportPath = "/Reports/cryVoucher/cryOthClaimsV2/cryOthClaimsV2.rpt";
@@ -4302,7 +4329,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
     s.btn_print_card = function (row) {
 
         var info = s.ViewLegdger_Data[row]
-        console.log(info)
+       
         var payroll_period_from = ""
         var payroll_period_to = ""
         var controller = "Reports"
@@ -4310,7 +4337,7 @@ ng_HRD_App.controller("cPayDocTrk_ctrlr", function (commonScript,$scope, $compil
         var ReportName = "CrystalReport"
         var SaveName = "Crystal_Report"
         var ReportType = "inline"
-        var ReportPath = "~/Reports/cryPayTrkEmployeeCard/cryEmployeeCard.rpt"
+        var ReportPath = "~/Reports/cryEmployeeCard/cryEmployeeCard.rpt"
         var sp = "sp_employeecard_re_ce_nocard_rep"
         var parameters = "par_payroll_registry_nbr," + info.payroll_registry_nbr +" ,par_payroll_year," + info.payroll_year + ",par_empl_id," + info.empl_id + ",par_period_from," + payroll_period_from + ",par_period_to," + payroll_period_to
 

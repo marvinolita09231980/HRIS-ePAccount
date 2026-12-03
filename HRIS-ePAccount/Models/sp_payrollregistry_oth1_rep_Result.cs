@@ -60,5 +60,6 @@ namespace HRIS_ePAccount.Models
         public decimal other_amount3 { get; set; }
         public decimal other_amount4 { get; set; }
         public decimal other_amount5 { get; set; }
+        public string remarks { get; set; }
     }
 }

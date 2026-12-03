@@ -17,14 +17,16 @@ using System.Threading.Tasks;
 using System.Text;
 using System.Configuration;
 using System.Data.Entity;
+using HRIS_ePAccount.Filter;
 
 namespace HRIS_ePAccount.Controllers
 {
+    [SessionExpire]
     public class cRemitLedgerHDMFController : Controller
     {
         private readonly DbConfiguration _config;
 
-        HRIS_PACCO_DEVEntities db_pacco = new HRIS_PACCO_DEVEntities();
+        HRIS_ACTEntities db_pacco = new HRIS_ACTEntities();
         public string url_name = "cRemitLedger";
         // GET: cRemitLedgerHDMF
         User_Menu um = new User_Menu();
@@ -145,7 +147,7 @@ namespace HRIS_ePAccount.Controllers
             string[] prevValues = Session["PreviousValuesonPage_cRemitLedger"].ToString().Split(new char[] { ',' });
             db_pacco.Database.CommandTimeout = int.MaxValue;
             var department_list = db_pacco.vw_departments_tbl_list.OrderBy(a => a.department_code).ToList();
-            var details = db_pacco.sp_remittance_ledger_info_HDMF(um.remittance_ctrl_nbr, "", ltr, v_opt, "", "").ToList();
+            var details = db_pacco.sp_remittance_ledger_info_HDMF_V2(um.remittance_ctrl_nbr, "", ltr, v_opt, "", "").ToList();
             var rs = db_pacco.remittance_hdr_tbl.Where(a => a.remittance_ctrl_nbr == um.remittance_ctrl_nbr).FirstOrDefault();
             return JSON(new { prevValues, department_list, details, remittance_status = rs.remittance_status, excelExportServer}, JsonRequestBehavior.AllowGet);
 
@@ -539,6 +541,7 @@ namespace HRIS_ePAccount.Controllers
             string filename = "";
             var filePath = "";
             var remittype = "";
+
             Excel.Application xlApp = new Excel.Application();
 
             try
@@ -1071,7 +1074,7 @@ namespace HRIS_ePAccount.Controllers
             assignToModel();
             var message = "";
            
-            Excel.Application xlApp = new Excel.Application();
+           
 
             try
             {

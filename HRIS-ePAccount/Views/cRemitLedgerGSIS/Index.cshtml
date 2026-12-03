@@ -93,7 +93,7 @@
     }
 </style>
 
-<script src="~/Angular/ng-cRemitLedgerGSIS.js"></script>
+<script src="~/Angular/ng-cRemitLedgerGSIS.js?v=@DateTime.UtcNow.ToString("yyyyMMddHHmmss")"></script>
 
 <section ng-app="ng_HRD_App" ng-controller="cRemitLedgerGSIS_ctrlr">
     <!-- The modal -->
@@ -107,7 +107,7 @@
                     </button>
                     <h2 class="modal-title" id="modalLabelSmall"><b>GSIS {{modalTitle}}</b></h2>
                 </div>
-                <form ng-model="fd" novalidate>
+                <form ng-model="fd" id="fd" novalidate>
                     <div class="modal-footer detail">
 
                         <div class="row" style="">
@@ -271,17 +271,17 @@
                                     <span class="pull-left font-bold">PS Amount:</span>
 
                                 </div>
-                             
+
                                 <div style="width:50%; float:right;">
 
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ps_amount"  class="form-control detail money {{cls_override_ps}}" ng-model="fd.txtb_PS_amount" placeholder="0.00"/>
+                                            <input id="txtb_ps_amount" class="form-control detail money {{cls_override_ps}}" ng-model="fd.txtb_PS_amount" placeholder="0.00" />
                                         </div>
-                                     </div>
+                                    </div>
                                 </div>
-                              
+
                             </div>
                             <div class="col-sm-4">
                                 <div style="width:50%; float:left;">
@@ -296,7 +296,7 @@
                                             <input id="txtb_gs_amount" class="form-control detail money" ng-model="fd.txtb_GS_amount" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
 
                                 </div>
                             </div>
@@ -315,7 +315,7 @@
                                         </div>
                                     </div>
 
-                                   
+
                                 </div>
                             </div>
 
@@ -334,8 +334,8 @@
                                             <p style="color:red" ng-show="ta_override_ps">Invalid entry!</p>
                                         </div>
                                     </div>
-                                    
-                                   
+
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -351,7 +351,7 @@
                                             <p style="color:red" ng-show="ta_override_gs">Invalid entry!</p>
                                         </div>
                                     </div>
-                                    
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -366,7 +366,7 @@
                                             <input id="txtb_gs_upload" class="form-control detail money" ng-model="fd.txtb_GS_uploaded" placeholder="0.00" disabled ng-disabled="disabled" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
 
@@ -381,10 +381,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ouli_amt" class="form-control detail money" ng-model="fd.txtb_uoli" placeholder="0.00"  />
+                                            <input id="txtb_ouli_amt" class="form-control detail money" ng-model="fd.txtb_uoli" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -396,10 +396,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ouli_loan" class="form-control detail money" ng-model="fd.txtb_uoli_loan" placeholder="0.00"  />
+                                            <input id="txtb_ouli_loan" class="form-control detail money" ng-model="fd.txtb_uoli_loan" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -411,10 +411,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_sif_amt" class="form-control detail money" ng-model="fd.txtb_sif" placeholder="0.00"  />
+                                            <input id="txtb_sif_amt" class="form-control detail money" ng-model="fd.txtb_sif" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
 
                             </div>
@@ -430,11 +430,11 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_realstate_amt" class="form-control detail money" ng-model="fd.txtb_real_state_loan" placeholder="0.00"  />
+                                            <input id="txtb_realstate_amt" class="form-control detail money" ng-model="fd.txtb_real_state_loan" placeholder="0.00" />
                                         </div>
                                     </div>
 
-                                   
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -446,10 +446,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ehp_amt" class="form-control detail money" ng-model="fd.txtb_ehp" placeholder="0.00"  />
+                                            <input id="txtb_ehp_amt" class="form-control detail money" ng-model="fd.txtb_ehp" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -461,10 +461,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input  id="txtb_hip_amt" class="form-control detail money" ng-model="fd.txtb_hip" placeholder="0.00"  />
+                                            <input id="txtb_hip_amt" class="form-control detail money" ng-model="fd.txtb_hip" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
 
@@ -479,10 +479,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input  id="txtb_sos_amt"  class="form-control detail money" ng-model="fd.txtb_sos_loan" placeholder="0.00"  />
+                                            <input id="txtb_sos_amt" class="form-control detail money" ng-model="fd.txtb_sos_loan" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -494,10 +494,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ceap_amt" class="form-control detail money" ng-model="fd.txtb_ceap" placeholder="0.00"  />
+                                            <input id="txtb_ceap_amt" class="form-control detail money" ng-model="fd.txtb_ceap" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -509,10 +509,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_addl_amt" class="form-control detail money" ng-model="fd.txtb_addl_ins" placeholder="0.00"  />
+                                            <input id="txtb_addl_amt" class="form-control detail money" ng-model="fd.txtb_addl_ins" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
 
@@ -527,10 +527,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_consol_amt" class="form-control detail money" ng-model="fd.txtb_console_loan" placeholder="0.00"  />
+                                            <input id="txtb_consol_amt" class="form-control detail money" ng-model="fd.txtb_console_loan" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -542,10 +542,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_policy_amt" class="form-control detail money" ng-model="fd.txtb_plreg" placeholder="0.00"  />
+                                            <input id="txtb_policy_amt" class="form-control detail money" ng-model="fd.txtb_plreg" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -557,10 +557,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_optional_amt" class="form-control detail money" ng-model="fd.txtb_plopt" placeholder="0.00"  />
+                                            <input id="txtb_optional_amt" class="form-control detail money" ng-model="fd.txtb_plopt" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
                         </div>
@@ -574,10 +574,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_educ_amt" class="form-control detail money" ng-model="fd.txtb_educ_asst" placeholder="0.00"  />
+                                            <input id="txtb_educ_amt" class="form-control detail money" ng-model="fd.txtb_educ_asst" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                             <div class="col-sm-4">
@@ -588,10 +588,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_ecard_amt" class="form-control detail money" ng-model="fd.txtb_ecard_loan" placeholder="0.00"  />
+                                            <input id="txtb_ecard_amt" class="form-control detail money" ng-model="fd.txtb_ecard_loan" placeholder="0.00" />
                                         </div>
                                     </div>
-                                    
+
                                 </div>
                             </div>
 
@@ -603,10 +603,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input  id="txtb_gfal_amt" class="form-control detail money" ng-model="fd.txtb_other_loan2" placeholder="0.00"  />
+                                            <input id="txtb_gfal_amt" class="form-control detail money" ng-model="fd.txtb_other_loan2" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
 
@@ -621,10 +621,10 @@
                                     <div class="input-group">
                                         <div class="input-group m-b">
                                             <span class="input-group-addon">P</span>
-                                            <input id="txtb_mpl_amt" class="form-control detail money" ng-model="fd.txtb_other_loan1" placeholder="0.00"  />
+                                            <input id="txtb_mpl_amt" class="form-control detail money" ng-model="fd.txtb_other_loan1" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
 
@@ -639,7 +639,7 @@
                                             <input id="txtb_cpl_amt" class="form-control detail money" ng-model="fd.txtb_other_loan3" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
                             </div>
 
@@ -655,7 +655,7 @@
                                             <input id="txtb_emergency_amt" class="form-control detail money" ng-model="fd.txtb_emerg_loan" placeholder="0.00" />
                                         </div>
                                     </div>
-                                  
+
                                 </div>
                             </div>
                         </div>
@@ -671,8 +671,75 @@
                                             <input id="txtb_help_amt" class="form-control detail money" ng-model="fd.txtb_help" placeholder="0.00" />
                                         </div>
                                     </div>
-                                   
+
                                 </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div style="width:49%; float:left;">
+                                    <span class="pull-left font-bold">GFAL EDUCN'L LOAN:<span style="color:red"></span></span>
+                                </div>
+                                <div style="width:50%; float:right;">
+                                    <div class="input-group no-padding">
+                                        <span class="input-group-addon">P</span>
+                                        <input id="txtb_gfaleducnl_ln" class="form-control detail money" ng-model="fd.txtb_gfaleducnl_ln" placeholder="0.00" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div style="width:49%; float:left;">
+                                    <span class="pull-left font-bold">MPL LITE LOAN:<span style="color:red"></span></span>
+                                </div>
+                                <div style="width:50%; float:right;">
+                                    <div class="input-group no-padding">
+                                        <span class="input-group-addon">P</span>
+                                        <input id="txtb_mpl_lite_ln" class="form-control detail money" ng-model="fd.txtb_mpl_lite_ln" placeholder="0.00" />
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <div style="width:49%; float:left;">
+                                    <span class="pull-left font-bold">GSEL:</span>
+                                </div>
+                                <div style="width:50%; float:right;">
+                                    <div class="input-group no-padding">
+                                        <div class="input-group m-b">
+                                            <span class="input-group-addon">P</span>
+                                            <input id="txtb_gsel" class="form-control detail money" ng-model="fd.txtb_gsel" placeholder="0.00" />
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div style="width:49%; float:left;">
+                                    <span class="pull-left font-bold">LRP:<span style="color:red"></span></span>
+                                </div>
+                                <div style="width:50%; float:right;">
+                                    <div class="input-group no-padding">
+                                        <span class="input-group-addon">P</span>
+                                        <input id="txtb_lrp" class="form-control detail money" ng-model="fd.txtb_lrp" placeholder="0.00" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div style="width:49%; float:left;">
+                                    <span class="pull-left font-bold">E BIKE LN:<span style="color:red"></span></span>
+                                </div>
+                                <div style="width:50%; float:right;">
+                                    <div class="input-group no-padding">
+                                        <span class="input-group-addon">P</span>
+                                        <input id="txtb_ebike_ln" class="form-control detail money" ng-model="fd.txtb_ebike_ln" placeholder="0.00" />
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-4">
+
                             </div>
                             <div class="col-sm-6">
                                 <div style="width:32%; float:left;">
@@ -688,7 +755,6 @@
                             </div>
 
                         </div>
-
                     </div>
                     <div class="modal-footer" style="padding: 10px 30px 10px 30px !important">
                         <button type="button" class="btn btn-danger" data-dismiss="modal"><i class="fa fa-close"></i> Close</button>
@@ -1675,6 +1741,7 @@
                                             <ul class="dropdown-menu">
                                                 <li><a ng-click="btn_upload_modal()">Upload Data</a></li>
                                                 <li><a ng-click="ExctractToExcel()">Extract To Excel</a></li>
+                                                <li><a ng-click="ExctractToExcel_voucheronly()">Extract To Excel Voucher Payroll Only</a></li>
                                                 <li><a ng-click="Rejected()">Rejected GSIS Remittance</a></li>
                                                 <li><a ng-click="btn_report_GSIS('NPN')">No GSIS Nbr In HRIS</a></li>
                                                 <li><a ng-click="btn_report_GSIS('NRL')">Not In Remittance Ledger</a></li>
@@ -1860,17 +1927,17 @@
 
                     <div class="form-group row" ng-show="show_div_gsis">
                         @*<div class="col-sm-12">
-                                <div class="form-group row">
-                                    <div class="col-6">
-                                        <label class="font-bold">PROCESS</label>
-                                    </div>
-                                    <div class="col-6">
-                                        <input class="form-control text-right" ng-model="txtb_p_gsis_gs" id="txtb_p_gsis_gs" disabled />
-                                    </div>
+            <div class="form-group row">
+                <div class="col-6">
+                    <label class="font-bold">PROCESS</label>
+                </div>
+                <div class="col-6">
+                    <input class="form-control text-right" ng-model="txtb_p_gsis_gs" id="txtb_p_gsis_gs" disabled />
+                </div>
 
-                                </div>
+            </div>
 
-                            </div>*@
+        </div>*@
 
 
                         <div class="col-sm-3"> <label class="font-bold"> GSIS GS:</label></div>
@@ -1913,7 +1980,10 @@
                         <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_p_other_loan2" id="txtb_p_other_loan2" disabled /></div>
                         <div class="col-sm-3"> <label class="font-bold"> CPL:</label></div>
                         <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_p_other_loan3" id="txtb_p_other_loan3" disabled /></div>
-
+                        <div class="col-sm-3"> <label class="font-bold"> GFAL EDUCATIONAL LN:</label></div>
+                        <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_gfaleducnl_ln" id="txtb_gfaleducnl_ln" disabled /></div>
+                        <div class="col-sm-3"> <label class="font-bold"> MPL LITE LN:</label></div>
+                        <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_mpl_lite_ln" id="txtb_mpl_lite_ln" disabled /></div>
 
 
                     </div>
@@ -1977,6 +2047,8 @@
                         <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_u_other_loan2" id="txtb_u_other_loan2" disabled /></div>
                         <div class="col-sm-3"> <label class="font-bold"> CPL:</label></div>
                         <div class="col-sm-3"><input class="form-control text-right" ng-model="txtb_u_other_loan3" id="txtb_u_other_loan3" disabled /></div>
+                        
+
 
 
                     </div>

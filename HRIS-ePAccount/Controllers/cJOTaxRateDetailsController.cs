@@ -28,7 +28,8 @@ namespace HRIS_ePAccount.Controllers
     public class cJOTaxRateDetailsController : Controller
     {
 
-        HRIS_PACCO_DEVEntities db_pacco = new HRIS_PACCO_DEVEntities();
+        HRIS_ACTEntities db_pacco = new HRIS_ACTEntities();
+        
         User_Menu um = new User_Menu();
         //*********************************************************************//
         // Created By : JRV - Created Date : 09/19/2019
@@ -117,34 +118,67 @@ namespace HRIS_ePAccount.Controllers
             string department_code                  = PreviousValuesonPage_cJOTaxRate[10].ToString().Trim();
             string history                          = PreviousValuesonPage_cJOTaxRate[11].ToString().Trim();
             string effective_date                   = PreviousValuesonPage_cJOTaxRate[9].ToString().Trim();
+            string tabindex                         = PreviousValuesonPage_cJOTaxRate[4].ToString().Trim();
             string previouspage_employment_type     = Session["PreviousValuesonPage_cJOTaxRate_employment_type"].ToString().Trim();
-
-            var sp_payrollemployee_tax_hdr_tbl_list = new object();
 
             
 
-            var firstindex_id = empl_id[0];
-
-           //string position = PreviousValuesonPage_cJOTaxRate[10].ToString().Trim();
-            var sp_payrollemployee_tax_dtl_tbl_list = db_pacco.sp_payrollemployee_tax_dtl_tbl_list(year, empl_id).ToList();
-
-            if (firstindex_id == 'X')
+            try
             {
-                sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list_ne(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
+
+                var firstindex_id = empl_id[0];
+
+                var sp_payrollemployee_tax_dtl_tbl_list = db_pacco.sp_payrollemployee_tax_dtl_tbl_list(year, empl_id).ToList();
+
+                if (firstindex_id == 'X')
+                {
+                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list_ne(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
+
+                    if (sp_payrollemployee_tax_hdr_tbl_list == null)
+                    {
+                        throw new Exception("No data found!");
+                    }
+
+                    var sp_payrolltemplate_tbl_list7 = db_pacco.sp_payrolltemplate_tbl_list7().ToList();
+                    return Json(new { sp_payrollemployee_tax_dtl_tbl_list, sp_payrollemployee_tax_hdr_tbl_list, empl_id, position, year, um, empl_master_details, emp_name, department_name, sp_payrolltemplate_tbl_list7, previouspage_employment_type, icon = "success" }, JsonRequestBehavior.AllowGet);
+
+                }
+                else if(tabindex =="2")
+                {
+                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list_rc_phic(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
+
+                    if (sp_payrollemployee_tax_hdr_tbl_list == null)
+                    {
+                        throw new Exception("No data found!");
+                    }
+
+                    var sp_payrolltemplate_tbl_list7 = db_pacco.sp_payrolltemplate_tbl_list7().ToList();
+
+                    return Json(new { sp_payrollemployee_tax_dtl_tbl_list, sp_payrollemployee_tax_hdr_tbl_list, empl_id, position, year, um, empl_master_details, emp_name, department_name, sp_payrolltemplate_tbl_list7, previouspage_employment_type, icon = "success" }, JsonRequestBehavior.AllowGet);
+
+                }
+                else
+                {
+                    var sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list(year, department_code, history).Where(a => a.empl_id == empl_id).FirstOrDefault();
+
+                    if (sp_payrollemployee_tax_hdr_tbl_list == null)
+                    {
+                        throw new Exception("No data found!");
+                    }
+
+                    var sp_payrolltemplate_tbl_list7 = db_pacco.sp_payrolltemplate_tbl_list7().ToList();
+                   
+                    return Json(new { sp_payrollemployee_tax_dtl_tbl_list, sp_payrollemployee_tax_hdr_tbl_list, empl_id, position, year, um, empl_master_details, emp_name, department_name, sp_payrolltemplate_tbl_list7, previouspage_employment_type, icon = "success" }, JsonRequestBehavior.AllowGet);
+
+                }
+
+                
             }
-            else
+            catch (Exception ex)
             {
-                sp_payrollemployee_tax_hdr_tbl_list = db_pacco.sp_payrollemployee_tax_hdr_tbl_list(year, department_code, history).Where(a => a.empl_id == empl_id && a.effective_date == effective_date).FirstOrDefault();
+                var message = ex.Message;
+                return Json(new { message, icon ="error" }, JsonRequestBehavior.AllowGet);
             }
-             
-            ////string[] payroll_type               = { "07" };
-            //string[] payrolltemplate_code         = { "999", "998", "997", "995", "994", "993" };
-            //var payroll_template                = db_pacco.vw_payrolltemplate_tbl_list.Where(a => a.employment_type == empl_type && payroll_type.Contains(a.payrolltemplate_type) && payrolltemplate_code.Contains(a.payrolltemplate_code)).ToList();
-            var sp_payrolltemplate_tbl_list7        = db_pacco.sp_payrolltemplate_tbl_list7().ToList();
-            //var classification_list             = db_pacco.vw_accountclass_tbl.ToList();
-
-            return Json(new { sp_payrollemployee_tax_dtl_tbl_list,sp_payrollemployee_tax_hdr_tbl_list, empl_id, position, year, um, empl_master_details, emp_name, department_name, sp_payrolltemplate_tbl_list7, previouspage_employment_type }, JsonRequestBehavior.AllowGet);
-
         }
 
 

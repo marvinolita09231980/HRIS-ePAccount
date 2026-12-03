@@ -29,7 +29,8 @@ ng_HRD_App.controller("cEmplTaxUpd_ctrlr", function (commonScript,$scope, $compi
 
     s.isAction = "";
     s.employmenttype_list = [
-        { employment_type: 'RC', employment_type_descr: 'REGULAR AND CASUAL EMPLOYEE/S' }, { employment_type: 'JO', employment_type_descr: 'JOB ORDER EMPLOYEE/S' }
+        //{ employment_type: 'RC', employment_type_descr: 'REGULAR AND CASUAL EMPLOYEE/S' }, { employment_type: 'JO', employment_type_descr: 'JOB ORDER EMPLOYEE/S' }
+         { employment_type: 'JO', employment_type_descr: 'JOB ORDER EMPLOYEE/S' }
 
     ]
 
@@ -120,7 +121,7 @@ ng_HRD_App.controller("cEmplTaxUpd_ctrlr", function (commonScript,$scope, $compi
                         swal({ title: "Generation Message", text: d.data.sp_generate_annualtax_tax_rece.result_flag_message, icon: d.data.icon });
                         cs.loading("hide")
                     }
-                    else if (s.ddl_employment_type == "JO" || s.ddl_employment_type == "NE") {
+                    else if (s.ddl_employment_type == "JO" || s.ddl_employment_type == "NE" || s.ddl_employment_type == "RX") {
                         
                         swal({ title: "Generation Message", text: d.data.sp_generate_payrollemployee_tax_hdr_dtl.result_msg, icon: d.data.icon });
                         cs.loading("hide")
